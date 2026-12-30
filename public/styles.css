@@ -1716,6 +1716,131 @@ tr.hidden-empty {
 }
 
 /* --- Clone, replace and history open inside the editor -------------------------------- */
+/* A link to somewhere else that sits among buttons. */
+a.button-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+a.button-link[href]:hover {
+  background: var(--surface-2);
+  border-color: var(--text-subtle);
+}
+
+.restore-cell .button-link {
+  margin-right: 6px;
+}
+
+/* No address to go to: the title says why. */
+a.button-link:not([href]) {
+  color: var(--text-subtle);
+  border-color: var(--border);
+  cursor: not-allowed;
+}
+
+/* --- logs -------------------------------------------------------------------- */
+.log-section {
+  margin-top: 16px;
+}
+
+.log-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+
+.log-section-head h3 {
+  margin: 0;
+}
+
+.log-source {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.log-note {
+  margin: 12px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.log-lines {
+  max-height: 340px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.log-line {
+  display: grid;
+  grid-template-columns: 172px 76px minmax(0, 1fr);
+  gap: 0 12px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.log-line:last-child {
+  border-bottom: 0;
+}
+
+.log-time {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.log-level {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.log-text {
+  font-family: var(--font-mono);
+  word-break: break-word;
+}
+
+.log-line.is-error .log-level {
+  color: var(--danger);
+}
+
+.log-line.is-warning .log-level {
+  color: var(--warning-text);
+}
+
+.log-line.is-error {
+  background: var(--danger-soft);
+}
+
+#logs-endpoint-fold {
+  margin: 16px 0 0;
+  background: var(--surface);
+}
+
+#logs-endpoint {
+  max-height: 340px;
+  overflow: auto;
+  margin-top: 8px;
+}
+
 .history-panel {
   margin: 0 0 16px;
   padding: 14px 16px;
@@ -2357,6 +2482,15 @@ button.toast-close:hover:not(:disabled) {
 
   .col-files {
     padding: 14px 0 4px;
+  }
+
+  /* The time and level go above the message, which needs the whole width. */
+  .log-line {
+    grid-template-columns: auto 1fr;
+  }
+
+  .log-text {
+    grid-column: 1 / -1;
   }
 
   /* Three buttons do not fit one line here, and a two-line bar would cover too much. */

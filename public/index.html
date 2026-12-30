@@ -240,10 +240,51 @@
             </p>
           </div>
           <div class="panel-actions">
+            <a id="web-link" class="button-link" target="_blank" rel="noopener noreferrer" hidden>Web interface</a>
+            <button type="button" id="logs-btn" class="secondary small writer-only" title="What the PBX and the phone logged about this phone" hidden>Logs</button>
             <button type="button" id="clone-btn" class="secondary small writer-only" title="Make another phone with this one's settings" hidden>Clone</button>
             <button type="button" id="replace-btn" class="secondary small writer-only" title="The phone's hardware was swapped: keep the config, change the MAC" hidden>Replace</button>
             <button type="button" id="history-btn" class="secondary small" title="Earlier versions of this phone's config" hidden>History</button>
             <button type="button" id="delete-phone-btn" class="ghost-danger small writer-only" title="Remove this phone's config from the PBX" hidden>Delete</button>
+          </div>
+        </div>
+
+        <div id="logs-panel" class="history-panel" hidden>
+          <div class="history-head">
+            <strong>Logs for <span id="logs-phone-label"></span></strong>
+            <span id="logs-meta" class="badge"></span>
+            <button type="button" id="logs-refresh-btn" class="quiet small">Refresh</button>
+            <button type="button" id="logs-close-btn" class="quiet small">Close</button>
+          </div>
+          <p class="history-help">
+            What the PBX and the phone itself logged about this phone, read from the PBX just
+            now. Warnings, errors and registration changes are shown; routine lines are left
+            out unless you ask for them.
+          </p>
+          <label class="check-inline"><input type="checkbox" id="logs-show-all" /> Show every line, not only problems</label>
+          <p id="logs-loading" class="log-note" hidden>Reading the logs...</p>
+          <div id="logs-body" hidden>
+            <div class="log-section">
+              <div class="log-section-head">
+                <h3>PBX log</h3>
+                <span id="logs-pbx-source" class="log-source"></span>
+              </div>
+              <div id="logs-pbx"></div>
+            </div>
+            <div class="log-section">
+              <div class="log-section-head">
+                <h3>Phone log</h3>
+                <span id="logs-phone-source" class="log-source"></span>
+              </div>
+              <div id="logs-phone"></div>
+            </div>
+            <details id="logs-endpoint-fold" class="fold">
+              <summary>What the PBX knows about this endpoint</summary>
+              <div class="fold-body">
+                <p id="logs-endpoint-source" class="log-source"></p>
+                <pre id="logs-endpoint" class="resync-output"></pre>
+              </div>
+            </details>
           </div>
         </div>
 
@@ -586,7 +627,8 @@
       </div>
       <p class="hint">
         Every phone on the connected PBX: whether it is registered and from where, what it is,
-        and when it was last changed. <strong>Configure</strong> opens it in the editor.
+        and when it was last changed. <strong>Configure</strong> opens it in the editor;
+        <strong>Web interface</strong> opens the phone's own web page.
       </p>
 
       <div class="log-controls">
@@ -847,6 +889,24 @@
             <input id="status-command" class="mono" placeholder='asterisk -rx "pjsip show contacts"' />
             <small class="field-hint">Optional. Lists registered phones; leave blank for PJSIP.</small>
           </label>
+          <label>Endpoint details command
+            <input id="endpoint-command" class="mono" placeholder='asterisk -rx "pjsip show endpoint {ext}"' />
+            <small class="field-hint">Optional. Shown with a phone's logs; {ext} is the phone's line 1 extension.</small>
+          </label>
+        </div>
+
+        <div class="form-group" role="group" aria-labelledby="server-group-logs">
+          <h3 id="server-group-logs">Logs on the PBX</h3>
+          <div class="field-grid two">
+            <label>PBX log file
+              <input id="pbx-log-path" class="mono" placeholder="/var/log/asterisk/full" />
+              <small class="field-hint">Optional. Asterisk's log, searched for a phone's warnings and errors.</small>
+            </label>
+            <label>Phone log file
+              <input id="phone-log-path" class="mono" placeholder="/var/log/phones.log" />
+              <small class="field-hint">Optional. Where the PBX writes what the phones send it by syslog.</small>
+            </label>
+          </div>
         </div>
 
         <div class="actions form-actions">

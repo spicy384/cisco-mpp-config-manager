@@ -228,6 +228,7 @@ const {
   parseRegistrations,
   statusForExtension
 } = require("./registration");
+const diagnostics = require("./diagnostics");
 
 // --- audit rules -------------------------------------------------------------------
 // Matched against every request before it is routed; see audit-log.js for the shape.
@@ -253,7 +254,16 @@ const SIGN_IN_COALESCE_MS = 60 * 1000;
 const describeProfileCommands = (body) => {
   const resync = String(body?.resyncCommand == null ? "" : body.resyncCommand).trim();
   const status = String(body?.statusCommand == null ? "" : body.statusCommand).trim();
-  return `resync command: ${resync || "(default)"}; status command: ${status || "(default)"}`;
+  const endpoint = String(body?.endpointCommand == null ? "" : body.endpointCommand).trim();
+  const pbxLog = String(body?.pbxLogPath == null ? "" : body.pbxLogPath).trim();
+  const phoneLog = String(body?.phoneLogPath == null ? "" : body.phoneLogPath).trim();
+  return [
+    `resync command: ${resync || "(default)"}`,
+    `status command: ${status || "(default)"}`,
+    `endpoint command: ${endpoint || "(default)"}`,
+    `PBX log: ${pbxLog || "(default)"}`,
+    `phone log: ${phoneLog || "(default)"}`
+  ].join("; ");
 };
 
 const AUDIT_RULES = [
@@ -343,6 +353,12 @@ const AUDIT_RULES = [
         detailLimit: 1200
       };
     } },
+  // Reading a phone's logs runs commands on the PBX and shows what it logged.
+  { method: "POST", path: /^\/api\/files\/([^/]+)\/logs$/, action: "phone-logs",
+    describe: (req, res, body) => ({
+      target: req.auditTarget || idFromPath(req),
+      detail: body && body.error ? body.error : (req.body?.show === "all" ? "every line" : "problems only")
+    }) },
   { method: "POST", path: /^\/api\/ssh-key$/, action: "ssh-key-generated",
     describe: (req, res, body) => ({ target: body && body.fingerprint ? body.fingerprint : "", detail: res.statusCode < 400 && req.body?.replace === true ? "replaced the previous key" : undefined }) },
   { method: "DELETE", path: /^\/api\/ssh-key$/, action: "ssh-key-removed" },
@@ -653,6 +669,15 @@ function loadFileMetadataCache() {
     if (value.extension !== undefined) {
       entry.extension = String(value.extension || "");
     }
+    // Likewise for the phone's web server settings, which came later still.
+    if (value.web && typeof value.web === "object") {
+      entry.web = {
+        enabled: value.web.enabled !== false,
+        admin: value.web.admin !== false,
+        protocol: value.web.protocol === "https" || value.web.protocol === "http" ? value.web.protocol : "",
+        port: Number(value.web.port) || null
+      };
+    }
     fileMetadataCache.set(key, entry);
   }
 }
@@ -955,6 +980,10 @@ function sanitizeServerProfile(input) {
   const resyncCommand = validateResyncCommand(input?.resyncCommand);
   // How to list registered phones. Blank means "pjsip show contacts".
   const statusCommand = validateStatusCommand(input?.statusCommand);
+  // What "Logs" in the editor reads and runs. Blank means the usual place or command.
+  const endpointCommand = diagnostics.validateEndpointCommand(input?.endpointCommand);
+  const pbxLogPath = diagnostics.validateLogPath(input?.pbxLogPath, "PBX log file");
+  const phoneLogPath = diagnostics.validateLogPath(input?.phoneLogPath, "Phone log file");
   // "key" signs in with the app's SSH key, so nobody types the PBX password.
   const auth = input?.auth === "key" ? "key" : "password";
   // Which phone model new and unassigned configs are assumed to be. Null means the app default.
@@ -982,6 +1011,9 @@ function sanitizeServerProfile(input) {
     sipServer,
     resyncCommand,
     statusCommand,
+    endpointCommand,
+    pbxLogPath,
+    phoneLogPath,
     defaultModel,
     auth
   };
@@ -1596,7 +1628,8 @@ async function restoreSnapshot(fileName, snapshotId, user = "") {
     size: Buffer.byteLength(snapshot.content, "utf8"),
     modified: Date.now(),
     stationDisplayName: findStationDisplayNameInEntries(restoredEntries),
-    extension: findLineExtension(restoredEntries) || ""
+    extension: findLineExtension(restoredEntries) || "",
+    web: diagnostics.findWebSettings(restoredEntries)
   });
 
   // With no file on the PBX (it was deleted or replaced) this recreates it; a row per
@@ -2159,7 +2192,8 @@ async function runProvisionJob(job) {
         size: Buffer.byteLength(xml, "utf8"),
         modified: Date.now(),
         stationDisplayName: result.station,
-        extension: plan.ext
+        extension: plan.ext,
+        web: diagnostics.findWebSettings(entries)
       });
       if (loaded.model) {
         setPhoneModel(plan.fileName, loaded.model);
@@ -2468,7 +2502,8 @@ async function runBulkJob(job) {
           size: Buffer.byteLength(nextXml, "utf8"),
           modified: Date.now(),
           stationDisplayName: findStationDisplayNameInEntries(working),
-          extension: findLineExtension(working) || ""
+          extension: findLineExtension(working) || "",
+          web: diagnostics.findWebSettings(working)
         });
       }
 
@@ -3212,6 +3247,9 @@ app.post("/api/connect", async (req, res) => {
       sipServer: target.sipServer || "",
       resyncCommand: resolveResyncCommand(target.resyncCommand),
       statusCommand: resolveStatusCommand(target.statusCommand),
+      endpointCommand: diagnostics.resolveEndpointCommand(target.endpointCommand),
+      pbxLogPath: diagnostics.resolvePbxLogPath(target.pbxLogPath),
+      phoneLogPath: diagnostics.resolvePhoneLogPath(target.phoneLogPath),
       defaultModel: normalizeModelChoice(target.defaultModel),
       auth: useKey ? "key" : "password",
       hostKey: { fingerprint: hostKey.outcome.fingerprint, status: hostKey.outcome.status }
@@ -3401,8 +3439,8 @@ app.get("/api/files", async (req, res) => {
       const cacheKey = buildCacheKey(item.name);
       const cached = fileMetadataCache.get(cacheKey);
 
-      // Entries cached before extensions were tracked are re-read once.
-      if (cached && cached.size === item.size && cached.modified === item.modifyTime && cached.extension !== undefined) {
+      // Entries cached before extensions or web settings were tracked are re-read once.
+      if (cached && cached.size === item.size && cached.modified === item.modifyTime && cached.extension !== undefined && cached.web !== undefined) {
         files.push({
           name: item.name,
           size: item.size,
@@ -3416,11 +3454,14 @@ app.get("/api/files", async (req, res) => {
       const remotePath = path.posix.join(pbx.connection.remoteDir, item.name);
       let stationDisplayName = "";
       let extension = "";
+      let web = diagnostics.findWebSettings([]);
 
       try {
         const xmlText = await readRemoteText(remotePath, { size: item.size });
         stationDisplayName = extractStationDisplayName(xmlText);
-        extension = findLineExtension(xmlToEntries(xmlText).entries) || "";
+        const { entries } = xmlToEntries(xmlText);
+        extension = findLineExtension(entries) || "";
+        web = diagnostics.findWebSettings(entries);
       } catch (_) {
         stationDisplayName = "";
       }
@@ -3429,7 +3470,8 @@ app.get("/api/files", async (req, res) => {
         size: item.size,
         modified: item.modifyTime,
         stationDisplayName,
-        extension
+        extension,
+        web
       });
       cacheChanged = true;
 
@@ -3609,7 +3651,8 @@ app.post("/api/files/:name/replace", authGuard.requireWriter, async (req, res) =
       size: Buffer.byteLength(xmlText, "utf8"),
       modified: Date.now(),
       stationDisplayName: station,
-      extension: findLineExtension(entries) || ""
+      extension: findLineExtension(entries) || "",
+      web: diagnostics.findWebSettings(entries)
     });
 
     const ts = Date.now();
@@ -3694,7 +3737,8 @@ app.post("/api/files/clone", authGuard.requireWriter, async (req, res) => {
       size: Buffer.byteLength(xml, "utf8"),
       modified: Date.now(),
       stationDisplayName,
-      extension: findLineExtension(entries) || ""
+      extension: findLineExtension(entries) || "",
+      web: diagnostics.findWebSettings(entries)
     });
 
     appendLogEntries(buildLogScope(pbx.connection), [{
@@ -3796,7 +3840,8 @@ app.post("/api/files/:name", authGuard.requireWriter, async (req, res) => {
       size: Buffer.byteLength(xml, "utf8"),
       modified: Date.now(),
       stationDisplayName,
-      extension: findLineExtension(entries) || ""
+      extension: findLineExtension(entries) || "",
+      web: diagnostics.findWebSettings(entries)
     });
 
     // Identify the phone by its station name as it was before this save, falling back to
@@ -3961,7 +4006,9 @@ app.get("/api/registrations", async (req, res) => {
       }
       const fileName = key.slice(scope.length);
       const status = statusForExtension(data.contacts, meta.extension);
-      files[fileName] = status;
+      // Where the phone's own web interface is, when that can be worked out.
+      const webUrl = diagnostics.buildPhoneWebUrl(meta.web, status.ip);
+      files[fileName] = { ...status, webUrl, webOff: Boolean(meta.web && meta.web.enabled === false) };
       withExtension += 1;
       if (status.status === "online") {
         online += 1;
@@ -3979,6 +4026,104 @@ app.get("/api/registrations", async (req, res) => {
     });
   } catch (error) {
     sendError(res, error);
+  }
+});
+
+// --- logs -------------------------------------------------------------------
+// What the PBX and the phone itself logged about one phone, read on demand. Each part
+// answers for itself: a log that is missing or a command that fails is reported in its
+// place and the rest is still shown.
+const LOG_EXEC_OPTIONS = { timeoutMs: 30000, maxOutputBytes: 512 * 1024 };
+
+async function readPhoneLog({ path: logPath, terms, problemPattern, ignoreCase, parseLine }) {
+  if (terms.length === 0) {
+    return { status: "no-terms", path: logPath, searchedFor: [], lines: [], more: false, detail: "", command: "" };
+  }
+  let command = "";
+  try {
+    command = diagnostics.buildLogCommand({ path: logPath, terms, problemPattern, ignoreCase });
+    const read = diagnostics.readLogOutput(await execOverSsh(pbx.sftp.client, command, LOG_EXEC_OPTIONS), parseLine);
+    return {
+      ...read,
+      path: logPath,
+      searchedFor: terms,
+      command,
+      // An address or rule quoted in a log line can carry a password.
+      lines: read.lines.map((line) => ({ ...line, text: scrubCredentials(line.text) }))
+    };
+  } catch (error) {
+    return { status: "failed", path: logPath, searchedFor: terms, lines: [], more: false, detail: error.message, command };
+  }
+}
+
+app.post("/api/files/:name/logs", authGuard.requireWriter, async (req, res) => {
+  try {
+    ensureConnected();
+    const fileName = sanitizeFileName(req.params.name);
+    const connection = pbx.connection;
+    req.auditTarget = `${fileName} on ${connection.profileName || connection.host}`;
+    const everything = req.body?.show === "all";
+
+    const remotePath = path.posix.join(connection.remoteDir, fileName);
+    const { entries } = xmlToEntries(await readRemoteText(remotePath));
+    const station = findStationDisplayNameInEntries(entries);
+    const ext = findLineExtension(entries) || "";
+    const mac = diagnostics.macFromFileName(fileName);
+
+    let registration = null;
+    if (ext) {
+      try {
+        registration = statusForExtension((await fetchRegistrations(true)).contacts, ext);
+      } catch {
+        // The logs can still be searched by extension and MAC.
+      }
+    }
+    const ip = registration && registration.ip ? registration.ip : "";
+
+    const pbxLog = await readPhoneLog({
+      path: connection.pbxLogPath,
+      terms: diagnostics.pbxLogTerms({ ext, ip }),
+      problemPattern: everything ? "" : diagnostics.PBX_PROBLEM_PATTERN,
+      ignoreCase: false,
+      parseLine: diagnostics.parsePbxLogLine
+    });
+    const phoneLog = await readPhoneLog({
+      path: connection.phoneLogPath,
+      terms: diagnostics.phoneLogTerms({ ip, mac }),
+      problemPattern: everything ? "" : diagnostics.PHONE_PROBLEM_PATTERN,
+      ignoreCase: true,
+      parseLine: diagnostics.parsePhoneLogLine
+    });
+
+    let endpoint = { status: "no-extension", command: "", output: "" };
+    if (ext) {
+      let command = "";
+      try {
+        command = diagnostics.buildEndpointCommand(connection.endpointCommand, ext);
+        const ran = await execOverSsh(pbx.sftp.client, command);
+        const output = `${ran.stdout}${ran.stderr ? `\n${ran.stderr}` : ""}`.trim();
+        endpoint = { status: "ok", command, output: scrubCredentials(output), more: ran.truncated };
+      } catch (error) {
+        endpoint = { status: "failed", command, output: "", detail: error.message };
+      }
+    }
+
+    return res.json({
+      fileName,
+      station,
+      ext,
+      mac,
+      ip,
+      registration,
+      show: everything ? "all" : "problems",
+      scanned: diagnostics.SCAN_LINES,
+      fetchedAt: Date.now(),
+      pbxLog,
+      phoneLog,
+      endpoint
+    });
+  } catch (error) {
+    return sendError(res, error);
   }
 });
 
@@ -4057,7 +4202,8 @@ app.post("/api/files", authGuard.requireWriter, async (req, res) => {
       size: Buffer.byteLength(xml, "utf8"),
       modified: Date.now(),
       stationDisplayName,
-      extension: findLineExtension(entries) || ""
+      extension: findLineExtension(entries) || "",
+      web: diagnostics.findWebSettings(entries)
     });
 
     appendLogEntries(buildLogScope(pbx.connection), [{

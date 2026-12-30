@@ -20,6 +20,10 @@ nothing here is a real system.
 | **Phones**: every phone on the PBX with its registration, address, model and last change.<br>![Phones report](docs/screenshots/phones.png) | **Drift report**: which phones differ from the one you trust, tag by tag.<br>![Drift report](docs/screenshots/drift.png) |
 | **Change log**: every write the app made, per PBX, with one-click restore.<br>![Change log](docs/screenshots/change-log.png) | **PBX servers**: saved connections with the SIP server, resync and status commands and default phone model.<br>![PBX servers settings](docs/screenshots/servers.png) |
 
+**Logs**: what the PBX and the phone itself logged about one phone, read on demand.
+
+![A phone's logs](docs/screenshots/logs.png)
+
 **Version and updates** under Settings: the running build, and whether a newer image is published.
 
 ![Version and updates panel](docs/screenshots/version.png)
@@ -106,6 +110,11 @@ not one in total, so work on one PBX never waits for another.
 - See which phones are actually registered: a status dot and address next to every phone in
   the list, read from the PBX and refreshed every minute
 
+**Troubleshooting**
+- **Web interface** opens a phone's own web page, at the address it registered from
+- **Logs** shows what Asterisk logged about a phone - warnings, errors, registrations
+  coming and going - and, once phones send syslog to the PBX, what the phone itself logged
+
 ## Quick editor
 The editor has two tabs. **Quick** covers the changes you make most often without needing to
 know tag names or value syntax. **Advanced** is the original tag/value/attribute table,
@@ -184,6 +193,7 @@ documentation and marked *unverified* in the list. If one is wrong for your phon
 | Voicemail number | `Voice_Mail_Number` |
 | Time zone | `Time_Zone` |
 | NTP server | `Primary_NTP_Server` |
+| Syslog server | `Syslog_Server` (see [Phone logs](#phone-logs)) |
 | Firmware upgrade rule | `Upgrade_Enable` = `Yes` and `Upgrade_Rule` |
 | Admin password | `Admin_Passwd` (`ua="rw"`) |
 | Wallpaper | `Phone_Background` = `Download Picture` and `Picture_Download_URL` |
@@ -312,7 +322,8 @@ refused if that copy cannot be stored.
 name, MAC address, line 1 extension, model, registration status, the address it registered from
 and its round-trip time, config size, and when it was last changed through this app. It shows
 15 phones at a time and scrolls for the rest, or **Show all** expands it. It can be filtered
-and exported as CSV, and **Configure** opens the phone in the editor.
+and exported as CSV. **Configure** opens the phone in the editor, and **Web interface**
+opens the phone's own web page (see [below](#the-phones-web-interface)).
 
 ## Find in configs
 **Reporting > Find in configs** searches every phone config on the PBX for a tag, a value, or both, and
@@ -466,6 +477,102 @@ extension you type and shows exactly what the PBX printed. The usual causes:
 The command is saved per PBX server profile and must contain `{ext}`; leave it blank for
 the default. The extension is checked before it is inserted - only letters, digits, `_`,
 `.` and `-` are accepted - so a config file cannot smuggle shell syntax into the command.
+
+## Looking into a phone
+### The phone's web interface
+**Web interface**, in the editor's heading and on each row of **Reporting > Phones**,
+opens the phone's own web page in a new tab. The address is the one the phone registered
+from, with the port and protocol its config sets (`Web_Server_Port`, `Enable_Protocol`),
+and goes straight to the admin pages unless the config switches them off.
+
+- The link opens from **your browser**, so your computer has to be able to reach the
+  phone's network. The app's server is not involved.
+- A phone that is not registered has no known address, so it has no link. Nor has one whose
+  config sets `Enable_Web_Server` to `No`.
+- For phones behind NAT the PBX sees the router's address, not the phone's, and the link
+  will not reach the phone.
+- A phone serving HTTPS uses its own certificate, which the browser will ask you to accept.
+
+### Logs
+**Logs**, in the editor's heading, reads what was logged about the open phone, when you
+ask. It shows three things:
+
+| Part | Where it comes from |
+|---|---|
+| **PBX log** | Asterisk's log on the PBX, by default `/var/log/asterisk/full`, searched for the phone's extension and the address it registered from |
+| **Phone log** | What the phone itself sent the PBX by syslog, by default `/var/log/phones.log`, searched for the phone's address and MAC. Needs the one-time setup under [Phone logs](#phone-logs) |
+| **What the PBX knows about this endpoint** | The output of `asterisk -rx "pjsip show endpoint <ext>"` |
+
+Only **warnings, errors and registration changes** are shown; check *Show every line, not
+only problems* for the routine lines too. The newest are at the top. Each search covers the
+last 50,000 lines of the file and shows the newest 300 matches, so it reaches back hours or
+days depending on how busy the PBX is, and not into rotated files.
+
+The paths and the endpoint command are saved per PBX server under **Settings > PBX servers
+> Logs on the PBX**; leave them blank for the defaults. On a chan_sip PBX set the endpoint
+command to `asterisk -rx "sip show peer {ext}"`. The account the app signs in to the PBX
+with has to be able to read the files, which `root` can.
+
+Logs are for administrators and users, not viewers, since a PBX log mentions other
+extensions and callers. Each look is recorded in the [audit log](#audit-log). A path may
+hold only letters, digits, `.`, `_`, `-` and `/`, and the search terms are checked
+the same way as a resync extension, so nothing from a config file or the PBX's output can
+reach the shell.
+
+### Phone logs
+A phone logs to the PBX only when it is told where to send its log and the PBX is told to
+keep what arrives. This is set up once per PBX.
+
+**1. Have the PBX keep what phones send.** As `root` on the PBX, create
+`/etc/rsyslog.d/30-phones.conf`:
+
+```
+module(load="imudp")
+template(name="PhoneLine" type="string"
+         string="%timegenerated:::date-rfc3339% %fromhost-ip% %syslogseverity-text% %syslogtag%%msg%\n")
+ruleset(name="phones") {
+    action(type="omfile" file="/var/log/phones.log" template="PhoneLine")
+}
+input(type="imudp" port="514" ruleset="phones")
+```
+
+then `systemctl restart rsyslog`. Leave the first line out if `/etc/rsyslog.conf` already
+loads `imudp`. Each line then starts with the time the PBX received it, the address it
+came from and its severity, which is what the app reads; a file in another format is still
+shown, with the severity guessed from the words in each line.
+
+**2. Let the phones through the firewall.** Allow UDP port 514 from the phones' network.
+With the FreePBX firewall that is a custom service under **Connectivity > Firewall >
+Services**, unless the phones' network is already trusted.
+
+**3. Keep the file from growing forever.** Create `/etc/logrotate.d/phones`:
+
+```
+/var/log/phones.log {
+    weekly
+    rotate 4
+    compress
+    missingok
+    notifempty
+    postrotate
+        /usr/bin/systemctl kill -s HUP rsyslog.service >/dev/null 2>&1 || true
+    endscript
+}
+```
+
+**4. Point the phones at the PBX.** On the Quick tab choose **the selected phones**, enter
+the PBX's address under *Syslog server* and press **Preview on selected phones**; apply it
+with **Resync changed phones after applying** checked. That writes `Syslog_Server`.
+
+A phone then reports its resyncs, upgrades and significant events. For more detail, set
+`Debug_Server` to the same address and raise `Debug_Level` on the Advanced tab or with a
+bulk edit; the levels differ between firmware versions, so check the phone's own web page
+for the choices. If the firmware has a *Syslog Identifier* setting, set it to the MAC
+address: the app then finds a phone's lines by MAC as well as by address.
+
+Lines are matched to a phone by the address they came from, which is the address the phone
+registered from. Phones that share one address, behind the same NAT router, cannot be told
+apart that way, and need the MAC in their messages.
 
 ## Running in Docker
 
@@ -660,9 +767,9 @@ offers to enroll two-factor right away.
 ### Roles
 | Role | Can do |
 |---|---|
-| Administrator | Everything, plus add/remove users, change roles, reset another user's two-factor, forget a changed SSH host key, and manage PBX servers: save, edit and delete profiles (host, sign-in, resync and status commands), connect to a host that is not a saved profile, try a typed resync command, and clear a change log |
-| User | Connect to a saved PBX server, edit and bulk edit configs, restore, resync with the profile's command, read the change log |
-| Viewer | Connect to a saved PBX server and look: open phones, preview a bulk edit, read history and the change log. Cannot change anything on the PBX or in the app, and sees `********` in place of passwords and other secrets unless an administrator allows otherwise |
+| Administrator | Everything, plus add/remove users, change roles, reset another user's two-factor, forget a changed SSH host key, and manage PBX servers: save, edit and delete profiles (host, sign-in, resync, status and log settings), connect to a host that is not a saved profile, try a typed resync command, and clear a change log |
+| User | Connect to a saved PBX server, edit and bulk edit configs, restore, resync with the profile's command, read a phone's logs, read the change log |
+| Viewer | Connect to a saved PBX server and look: open phones, preview a bulk edit, read history and the change log. Cannot change anything on the PBX or in the app, cannot read a phone's logs, and sees `********` in place of passwords and other secrets unless an administrator allows otherwise |
 
 Server profiles are an administrator's job because they hold commands the app runs on the
 PBX over SSH and decide which host receives the PBX password; a profile is, in effect, a
@@ -742,6 +849,7 @@ page and visible to administrators only, records what was done to the app itself
   refused attempts such as a changed host key
 - a stored host key being forgotten, the SSH key being created, replaced or removed, and the
   change log being cleared
+- a phone's logs being read, and by whom
 - anything a read-only account tried to do and was refused
 
 It can be filtered, narrowed to failures, and exported as CSV. It is kept in

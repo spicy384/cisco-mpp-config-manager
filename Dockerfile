@@ -25,7 +25,7 @@ ARG BUILD_DATE=""
 ENV APP_COMMIT=$GIT_SHA \
     APP_BUILD_DATE=$BUILD_DATE
 
-COPY server.js auth.js auth-routes.js rate-limit.js json-store.js version.js tls-setup.js host-keys.js snapshots.js resync.js registration.js audit-log.js ssh-key.js ./
+COPY server.js auth.js auth-routes.js rate-limit.js json-store.js version.js tls-setup.js host-keys.js snapshots.js resync.js registration.js diagnostics.js audit-log.js ssh-key.js ./
 COPY public ./public
 # Bundled placeholder template; a real one mounted at /data takes precedence.
 COPY examples ./examples

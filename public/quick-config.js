@@ -369,6 +369,14 @@
       read: (get) => get("Primary_NTP_Server")
     },
     {
+      id: "syslog",
+      label: "Syslog server",
+      hint: "Where the phone sends its own log. Point it at the PBX to read phone logs in this app.",
+      placeholder: "192.168.1.10",
+      build: (v) => [{ key: "Syslog_Server", value: v, attributes: { ua: "na" } }],
+      read: (get) => get("Syslog_Server")
+    },
+    {
       id: "firmware",
       label: "Firmware upgrade rule",
       hint: "URL of the firmware load this phone should run. The phone upgrades when it next resyncs or restarts.",

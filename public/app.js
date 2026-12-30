@@ -99,6 +99,13 @@ const fileDetailsEl = document.getElementById("file-details");
 const newPhoneBtn = document.getElementById("new-phone-btn");
 const bulkTabCountEl = document.getElementById("bulk-tab-count");
 const statusCommandInput = document.getElementById("status-command");
+const endpointCommandInput = document.getElementById("endpoint-command");
+const pbxLogPathInput = document.getElementById("pbx-log-path");
+const phoneLogPathInput = document.getElementById("phone-log-path");
+const webLink = document.getElementById("web-link");
+const logsBtn = document.getElementById("logs-btn");
+const logsPanel = document.getElementById("logs-panel");
+const logsShowAllInput = document.getElementById("logs-show-all");
 const quickModelSelect = document.getElementById("quick-model");
 const quickKemsLabel = document.getElementById("quick-kems-label");
 const quickKemsSelect = document.getElementById("quick-kems");
@@ -627,6 +634,7 @@ function updateEditorHeading() {
     editorTitleEl.textContent = "No phone open";
     editorFileEl.hidden = true;
     editorRegEl.hidden = true;
+    webLink.hidden = true;
     return;
   }
   const station = (baseline.entries || []).find((e) => e.key === "Station_Display_Name")?.value;
@@ -640,6 +648,38 @@ function updateEditorHeading() {
     const dot = document.createElement("span");
     dot.className = `reg-dot reg-${reg.status}`;
     editorRegEl.replaceChildren(dot, describeRegistration(reg));
+  }
+  setWebLink(webLink, reg);
+  webLink.hidden = false;
+}
+
+/** An http or https address and nothing else: what a link to a phone may point at. */
+function safeWebUrl(url) {
+  return /^https?:\/\/[^\s"'<>]+$/i.test(String(url || "")) ? String(url) : "";
+}
+
+/** Why there is no link to a phone's web interface. */
+function webLinkReason(reg) {
+  if (reg && reg.webOff) {
+    return "The web server is switched off in this phone's config (Enable_Web_Server).";
+  }
+  if (!reg) {
+    return "The phone's address is not known: it has no line 1 extension, or the PBX has not been asked yet.";
+  }
+  return "The phone's address is not known because it is not registered.";
+}
+
+/** Points a link at the phone's own web interface, or says why it cannot. */
+function setWebLink(link, reg) {
+  const url = safeWebUrl(reg && reg.webUrl);
+  if (url) {
+    link.href = url;
+    link.title = `Opens ${url} in a new tab. Your computer has to be able to reach the phone.`;
+    link.removeAttribute("aria-disabled");
+  } else {
+    link.removeAttribute("href");
+    link.title = webLinkReason(reg);
+    link.setAttribute("aria-disabled", "true");
   }
 }
 
@@ -986,6 +1026,9 @@ function fillFormFromServer(serverId) {
   sipServerInput.value = server.sipServer || "";
   resyncCommandInput.value = server.resyncCommand || "";
   statusCommandInput.value = server.statusCommand || "";
+  endpointCommandInput.value = server.endpointCommand || "";
+  pbxLogPathInput.value = server.pbxLogPath || "";
+  phoneLogPathInput.value = server.phoneLogPath || "";
   writeModelControls(profileControls, server.defaultModel || null);
   serverAuthSelect.value = server.auth === "key" ? "key" : "password";
   syncAuthControls();
@@ -1162,6 +1205,7 @@ function phoneReportRows() {
       statusLabel: file.extension ? (reg ? REG_LABEL[reg.status] || reg.status : "Not checked") : "No line 1",
       address: reg && reg.ip ? `${reg.ip}${reg.port ? `:${reg.port}` : ""}` : "",
       rtt: reg && reg.rtt !== null && reg.rtt !== undefined ? reg.rtt : null,
+      webUrl: safeWebUrl(reg && reg.webUrl),
       size: file.size || 0,
       lastChange: lastChange.get(file.name) || null
     };
@@ -1246,6 +1290,16 @@ function renderPhoneReport() {
 
     const actionTd = document.createElement("td");
     actionTd.className = "restore-cell";
+    if (row.webUrl) {
+      const web = document.createElement("a");
+      web.className = "button-link";
+      web.target = "_blank";
+      web.rel = "noopener noreferrer";
+      web.href = row.webUrl;
+      web.textContent = "Web interface";
+      web.title = `Opens ${row.webUrl} in a new tab`;
+      actionTd.appendChild(web);
+    }
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "secondary small";
@@ -1508,6 +1562,7 @@ async function loadFile(name) {
   showTab(preferredEditorTab());
   fileDetailsEl.open = false;
   historyBtn.hidden = false;
+  logsBtn.hidden = false;
   cloneBtn.hidden = false;
   clonePanel.hidden = true;
   replaceBtn.hidden = false;
@@ -1515,6 +1570,10 @@ async function loadFile(name) {
   replacePanel.hidden = true;
   if (!historyPanel.hidden) {
     await refreshHistory();
+  }
+  if (!logsPanel.hidden) {
+    // Left open from the last phone: show this one's.
+    refreshLogs().catch((error) => setStatus(error.message, true));
   }
 
   if (epoch === editorEpoch) {
@@ -1806,6 +1865,9 @@ async function saveServerProfile() {
     sipServer: sipServerInput.value.trim(),
     resyncCommand: resyncCommandInput.value.trim(),
     statusCommand: statusCommandInput.value.trim(),
+    endpointCommand: endpointCommandInput.value.trim(),
+    pbxLogPath: pbxLogPathInput.value.trim(),
+    phoneLogPath: phoneLogPathInput.value.trim(),
     defaultModel: readModelControls(profileControls),
     auth: serverAuthSelect.value
   };
@@ -2664,6 +2726,7 @@ async function rollbackBatch() {
 historyBtn.addEventListener("click", async () => {
   historyPanel.hidden = !historyPanel.hidden;
   if (!historyPanel.hidden) {
+    logsPanel.hidden = true;
     try {
       await refreshHistory();
     } catch (error) {
@@ -2674,6 +2737,157 @@ historyBtn.addEventListener("click", async () => {
 
 historyCloseBtn.addEventListener("click", () => {
   historyPanel.hidden = true;
+});
+
+// --- logs ---------------------------------------------------------------------------
+// What the PBX and the phone logged about the open phone, read when asked for.
+
+const LOG_LEVEL_LABEL = { error: "Error", warning: "Warning", notice: "Notice", info: "Info" };
+let logsRequest = 0;
+
+function logNote(text) {
+  const p = document.createElement("p");
+  p.className = "log-note";
+  p.textContent = text;
+  return p;
+}
+
+/** "7001 or 192.168.7.11", for saying what a log was searched for. */
+function describeTerms(terms) {
+  return (terms || []).join(" or ");
+}
+
+/** One log's section: its lines, or a sentence saying why there are none. */
+function renderLog(container, sourceEl, log, { missing, noTerms }) {
+  container.replaceChildren();
+  sourceEl.textContent = log.searchedFor && log.searchedFor.length
+    ? `${log.path}, searched for ${describeTerms(log.searchedFor)}`
+    : log.path;
+
+  if (log.status === "no-terms") {
+    container.appendChild(logNote(noTerms));
+    return;
+  }
+  if (log.status === "missing") {
+    container.appendChild(logNote(missing));
+    return;
+  }
+  if (log.status === "unreadable") {
+    container.appendChild(logNote(`The account the app signs in to the PBX with is not allowed to read ${log.path}.`));
+    return;
+  }
+  if (log.status === "failed") {
+    container.appendChild(logNote(`The PBX could not search ${log.path}: ${log.detail || "no reason given"}`));
+    return;
+  }
+  if (log.lines.length === 0) {
+    container.appendChild(logNote(logsShowAllInput.checked
+      ? `Nothing in the last ${Number(log.scanned).toLocaleString()} lines mentions this phone.`
+      : `No warnings or errors for this phone in the last ${Number(log.scanned).toLocaleString()} lines.`));
+    return;
+  }
+
+  const list = document.createElement("div");
+  list.className = "log-lines";
+  // Newest first: the latest trouble is what was asked about.
+  for (const line of [...log.lines].reverse()) {
+    const row = document.createElement("div");
+    row.className = `log-line is-${line.level}`;
+    const time = document.createElement("span");
+    time.className = "log-time";
+    time.textContent = line.time || "";
+    time.title = line.time || "";
+    const level = document.createElement("span");
+    level.className = "log-level";
+    level.textContent = LOG_LEVEL_LABEL[line.level] || line.level;
+    if (line.label) {
+      level.title = line.label;
+    }
+    const text = document.createElement("span");
+    text.className = "log-text";
+    text.textContent = line.text;
+    row.append(time, level, text);
+    list.appendChild(row);
+  }
+  container.appendChild(list);
+  if (log.more) {
+    container.appendChild(logNote(`Showing the newest ${log.lines.length}; there are older ones in the file.`));
+  }
+}
+
+async function refreshLogs() {
+  if (!currentFile) {
+    return;
+  }
+  const fileName = currentFile;
+  const request = ++logsRequest;
+  const loading = document.getElementById("logs-loading");
+  const body = document.getElementById("logs-body");
+  document.getElementById("logs-phone-label").textContent = editorTitleEl.textContent;
+  document.getElementById("logs-meta").textContent = "";
+  loading.hidden = false;
+  body.hidden = true;
+
+  let data;
+  try {
+    data = await api(`/api/files/${encodeURIComponent(fileName)}/logs`, {
+      method: "POST",
+      body: JSON.stringify({ show: logsShowAllInput.checked ? "all" : "problems" })
+    });
+  } finally {
+    if (request === logsRequest) {
+      loading.hidden = true;
+    }
+  }
+  // Another phone was opened, or the logs asked for again, while this was on its way.
+  if (request !== logsRequest || fileName !== currentFile) {
+    return;
+  }
+
+  document.getElementById("logs-meta").textContent = `as of ${formatTimestamp(data.fetchedAt)}`;
+  const scanned = data.scanned;
+  renderLog(document.getElementById("logs-pbx"), document.getElementById("logs-pbx-source"), { ...data.pbxLog, scanned }, {
+    missing: `There is no ${data.pbxLog.path} on this PBX. Set the PBX log file under Settings > PBX servers.`,
+    noTerms: "This phone has no line 1 extension, so there is nothing to search the PBX log for."
+  });
+  renderLog(document.getElementById("logs-phone"), document.getElementById("logs-phone-source"), { ...data.phoneLog, scanned }, {
+    missing: `There is no ${data.phoneLog.path} on this PBX. Phones log to the PBX only once they are given a syslog server and the PBX is set to keep what they send; "Phone logs" in the README has the steps.`,
+    noTerms: "The phone's address is not known because it is not registered, and its file is not named after its MAC address, so there is nothing to search the phone log for."
+  });
+
+  const endpoint = data.endpoint || {};
+  const endpointFold = document.getElementById("logs-endpoint-fold");
+  endpointFold.hidden = endpoint.status === "no-extension";
+  document.getElementById("logs-endpoint-source").textContent = endpoint.command || "";
+  document.getElementById("logs-endpoint").textContent = endpoint.status === "failed"
+    ? `The PBX did not answer: ${endpoint.detail || "no reason given"}`
+    : (endpoint.output || "The PBX printed nothing.");
+  body.hidden = false;
+}
+
+function showLogs() {
+  historyPanel.hidden = true;
+  clonePanel.hidden = true;
+  replacePanel.hidden = true;
+  logsPanel.hidden = false;
+  refreshLogs().catch((error) => setStatus(error.message, true));
+}
+
+logsBtn.addEventListener("click", () => {
+  if (logsPanel.hidden) {
+    showLogs();
+  } else {
+    logsPanel.hidden = true;
+  }
+});
+document.getElementById("logs-close-btn").addEventListener("click", () => {
+  logsPanel.hidden = true;
+});
+document.getElementById("logs-refresh-btn").addEventListener("click", () => {
+  refreshLogs().catch((error) => setStatus(error.message, true));
+});
+logsShowAllInput.addEventListener("change", () => {
+  refreshLogs().catch((error) => setStatus(error.message, true));
 });
 
 bulkRollbackBtn.addEventListener("click", () => {
@@ -2918,6 +3132,7 @@ function openClonePanel() {
   cloneStationInput.value = "";
   updateClonePreview();
   historyPanel.hidden = true;
+  logsPanel.hidden = true;
   replacePanel.hidden = true;
   clonePanel.hidden = false;
   cloneMacInput.focus();
@@ -2993,6 +3208,8 @@ function closeOpenPhone() {
   fileDetailsEl.open = true;
   historyBtn.hidden = true;
   historyPanel.hidden = true;
+  logsBtn.hidden = true;
+  logsPanel.hidden = true;
   historyListEl.replaceChildren();
   historyDiffBody.replaceChildren();
   historyDiffEl.hidden = true;
@@ -3033,6 +3250,7 @@ function openReplacePanel() {
   replaceMacInput.value = "";
   updateReplacePreview();
   historyPanel.hidden = true;
+  logsPanel.hidden = true;
   clonePanel.hidden = true;
   replacePanel.hidden = false;
   replaceMacInput.focus();
@@ -5156,6 +5374,9 @@ const PROFILE_FIELDS = [
   sipServerInput,
   resyncCommandInput,
   statusCommandInput,
+  endpointCommandInput,
+  pbxLogPathInput,
+  phoneLogPathInput,
   profileModelSelect,
   profileKemsSelect,
   profileCustomKeysInput

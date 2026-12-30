@@ -85,6 +85,20 @@ async function waitForServer() {
     { ext: "7003", ip: "192.168.7.13", state: "Unavail" },
     { ext: "7004", ip: "192.168.7.14", state: "Avail", rtt: 31.7 }
   ]);
+  // What "Logs" finds for the front desk phone: a password typed wrong, then put right.
+  mock.setLogs({
+    "/var/log/asterisk/full": [
+      "[2026-01-14 09:58:03] NOTICE[1820] res_pjsip/pjsip_distributor.c: Request 'REGISTER' from '<sip:7001@pbx.example.com>' failed for '192.168.7.11:5060' (callid: 6f1c2a) - Failed to authenticate",
+      "[2026-01-14 09:58:35] NOTICE[1820] res_pjsip/pjsip_distributor.c: Request 'REGISTER' from '<sip:7001@pbx.example.com>' failed for '192.168.7.11:5060' (callid: 6f1c2b) - Failed to authenticate",
+      "[2026-01-14 11:40:26] WARNING[1903][C-00000019] res_pjsip_session.c: PJSIP/7001-0000002c: Couldn't negotiate stream 0:audio",
+      "[2026-01-14 12:15:02] VERBOSE[1820] res_pjsip/pjsip_options.c: Contact 7001/sip:7001@192.168.7.11:5060 is now Unreachable.  RTT: 0.000 msec"
+    ].join("\n") + "\n",
+    "/var/log/phones.log": [
+      "2026-01-14T09:58:03-05:00 192.168.7.11 err voice: [0]Reg failed 403 Forbidden, next retry in 30s",
+      "2026-01-14T09:58:35-05:00 192.168.7.11 err voice: [0]Reg failed 403 Forbidden, next retry in 30s",
+      "2026-01-14T12:15:00-05:00 192.168.7.11 warning net: eth0 link down"
+    ].join("\n") + "\n"
+  });
   const server = spawn(process.execPath, ["server.js"], {
     cwd: PROJECT,
     env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir },
@@ -159,6 +173,18 @@ async function waitForServer() {
     await page.evaluate("window.scrollTo(0, 0)");
     await shot("configuration");
     await attempt("editor", () => panel("editor", "#editor-panel"));
+
+    // What the PBX and the phone logged about the open phone.
+    await attempt("logs", async () => {
+      await page.locator("#logs-btn").click();
+      await page.locator("#logs-pbx .log-line").first().waitFor({ timeout: 15000 });
+      await page.waitForTimeout(300);
+      // The Save bar sticks to the foot of the window and would sit across the panel.
+      await page.evaluate("document.querySelector('.editor-actions').style.visibility = 'hidden'");
+      await panel("logs", "#logs-panel");
+      await page.evaluate("document.querySelector('.editor-actions').style.visibility = ''");
+      await page.locator("#logs-close-btn").click();
+    });
 
     // Bulk Edit with a preview across four phones.
     await attempt("bulk edit", async () => {

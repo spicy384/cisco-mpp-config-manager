@@ -76,7 +76,7 @@ function createHostKeyStore({ dataDir }) {
     writeJsonFile(file, map);
   }
 
-  /** Throws a HostKeyStoreError when the store cannot be read; callers check before dialling. */
+  /** Throws a HostKeyStoreError when the store cannot be read; callers check before dialing. */
   function assertReadable() {
     load();
   }

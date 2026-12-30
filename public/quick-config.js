@@ -98,7 +98,7 @@
   /**
    * Line key types.
    *
-   * `target` is the extension being dialled or watched. Speed dial addresses it with
+   * `target` is the extension being dialed or watched. Speed dial addresses it with
    * ext=, while the BLF variants subscribe to it with sub= - that difference matters,
    * so each type declares its own parameter name.
    */
@@ -347,7 +347,7 @@
     {
       id: "voicemail",
       label: "Voicemail number",
-      hint: "Dialled by the phone's message button.",
+      hint: "Dialed by the phone's message button.",
       placeholder: "*97",
       build: (v) => [{ key: "Voice_Mail_Number", value: v, attributes: { ua: "na" } }],
       read: (get) => get("Voice_Mail_Number")
@@ -363,7 +363,7 @@
     {
       id: "ntp",
       label: "NTP server",
-      hint: "Time source the phone synchronises with.",
+      hint: "Time source the phone synchronizes with.",
       placeholder: "0.us.pool.ntp.org",
       build: (v) => [{ key: "Primary_NTP_Server", value: v, attributes: { ua: "na" } }],
       read: (get) => get("Primary_NTP_Server")
@@ -428,7 +428,7 @@
     return def.read(get);
   }
 
-  /** Serialisable description of the recipes, so the browser builds its forms from this. */
+  /** Serializable description of the recipes, so the browser builds its forms from this. */
   function quickSchema() {
     return {
       lineKeyCount: LINE_KEY_COUNT,

@@ -128,6 +128,12 @@ async function waitForServer() {
       await shot(name, el);
       await style.evaluate((node) => node.remove());
     };
+    // Each page shows one view at a time; this brings up the one a shot is of.
+    const view = async (pageName, viewName) => {
+      await page.locator(`#page-nav .page-link[data-page=${pageName}]`).click();
+      await page.locator(`#page-${pageName} .view-link[data-view=${viewName}]`).click();
+      await page.waitForTimeout(200);
+    };
     const attempt = async (what, fn) => {
       try {
         await fn();
@@ -141,7 +147,7 @@ async function waitForServer() {
     await page.fill("#auth-username", "admin");
     await page.fill("#auth-password", "correct-horse-battery");
     await page.locator("#auth-login-form button[type=submit]").click();
-    await page.locator("#enrol-skip").click({ timeout: 15000 });
+    await page.locator("#enroll-skip").click({ timeout: 15000 });
     await page.locator("#file-list li").first().waitFor({ timeout: 30000 });
     await page.waitForTimeout(500);
 
@@ -152,17 +158,19 @@ async function waitForServer() {
     await page.waitForTimeout(600);
     await page.evaluate("window.scrollTo(0, 0)");
     await shot("configuration");
-    await attempt("editor", () => panel("editor", "section.panel:has(> .panel-head h2:text-is('Editor')), section.panel:has(h2:text-is('Editor'))"));
+    await attempt("editor", () => panel("editor", "#editor-panel"));
 
     // Bulk Edit with a preview across four phones.
     await attempt("bulk edit", async () => {
       for (const box of (await page.locator("#file-list li .file-check").all()).slice(0, 4)) await box.check();
+      await view("configuration", "bulk");
       await page.fill("#bulk-key", "Time_Zone");
       await page.fill("#bulk-value", "GMT-05:00");
       await page.locator("#bulk-preview-btn").click();
       await page.locator("#bulk-results tr, #bulk-results li, #bulk-results .bulk-row").first().waitFor({ timeout: 15000 });
       await page.waitForTimeout(400);
-      await panel("bulk-edit", "#bulk-panel");
+      // With the phone list beside it: the selected phones are what the edit applies to.
+      await panel("bulk-edit", "#page-configuration .workbench");
     });
 
     // Reporting: registrations, drift against the baseline, the change log.
@@ -173,12 +181,14 @@ async function waitForServer() {
       await panel("phones", "#phones-panel");
     });
     await attempt("drift", async () => {
+      await view("reporting", "drift");
       await page.locator("#drift-btn").click();
       await page.locator("#drift-results tr, #drift-results li, #drift-results .drift-row").first().waitFor({ timeout: 20000 });
       await page.waitForTimeout(400);
       await panel("drift", "#drift-panel");
     });
     await attempt("change log", async () => {
+      await view("reporting", "changes");
       await page.locator("#log-results tr, #log-results li").first().waitFor({ timeout: 15000 });
       await panel("change-log", "#log-panel");
     });
@@ -191,13 +201,14 @@ async function waitForServer() {
       await panel("servers", "#servers-panel");
     });
     await attempt("version", async () => {
+      await view("settings", "app");
       await page.locator("#version-check-now").click();
       await page.waitForTimeout(2500);
       await panel("version", "#version-panel");
     });
 
     // Dark theme, top of the configuration page.
-    await page.locator("#page-nav .page-link[data-page=configuration]").click();
+    await view("configuration", "editor");
     await page.locator("#theme-toggle").click();
     await page.evaluate("window.scrollTo(0, 0)");
     await page.waitForTimeout(500);

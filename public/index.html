@@ -15,10 +15,7 @@
             <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
           </svg>
         </span>
-        <div class="brand-text">
-          <h1>PBX MPP Config Manager</h1>
-          <p class="brand-sub">Cisco MPP configs over SFTP</p>
-        </div>
+        <h1>PBX MPP Config Manager</h1>
       </div>
 
       <nav id="page-nav" class="page-nav" aria-label="Pages">
@@ -28,22 +25,21 @@
       </nav>
 
       <div class="header-actions">
-        <span id="current-user" class="badge" hidden></span>
-        <button id="logout-btn" type="button" class="secondary small" hidden>Sign out</button>
-      <button id="theme-toggle" type="button" class="secondary icon-btn">
-        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-        </svg>
-        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-        </svg>
-        <span class="theme-label">Dark Theme</span>
-      </button>
+        <button id="current-user" type="button" class="user-chip" title="Your account" hidden></button>
+        <button id="logout-btn" type="button" class="quiet small" hidden>Sign out</button>
+        <button id="theme-toggle" type="button" class="quiet icon-btn" title="Switch between light and dark">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <span class="theme-label sr-only">Dark theme</span>
+        </button>
       </div>
     </div>
   </header>
 
-  <!-- Covers the app until the user is signed in. -->
   <div id="auth-overlay" class="auth-overlay" hidden>
     <div class="auth-card">
       <div class="auth-brand">
@@ -97,37 +93,37 @@
         <button type="submit">Create administrator</button>
       </form>
 
-      <!-- MFA enrolment -->
-      <div id="auth-enrol" class="auth-form" hidden>
+      <!-- MFA enrollment -->
+      <div id="auth-enroll" class="auth-form" hidden>
         <p class="auth-hint">Scan this with your authenticator app, then enter the code it shows.</p>
-        <img id="enrol-qr" class="enrol-qr" alt="TOTP enrolment QR code" />
+        <img id="enroll-qr" class="enroll-qr" alt="TOTP enrollment QR code" />
         <label>Or enter this secret manually
-          <input id="enrol-secret" class="mono" readonly autocomplete="off" />
+          <input id="enroll-secret" class="mono" readonly autocomplete="off" />
         </label>
         <label>Code from your app
-          <input id="enrol-code" inputmode="numeric" placeholder="123456" autocomplete="off" />
+          <input id="enroll-code" inputmode="numeric" placeholder="123456" autocomplete="off" />
         </label>
         <div class="actions">
-          <button type="button" id="enrol-confirm">Enable two-factor</button>
+          <button type="button" id="enroll-confirm">Enable two-factor</button>
         </div>
 
-        <div id="enrol-passkey" class="enrol-passkey">
+        <div id="enroll-passkey" class="enroll-passkey">
           <p class="auth-hint">
             <strong>Or add a passkey.</strong> Sign in next time with a fingerprint, face or PIN:
             no password and no code. You can set up both; the password and code stay as the
             fallback for when the passkey is not to hand.
           </p>
           <label>Name for this passkey
-            <input id="enrol-passkey-name" placeholder="for example: work laptop, phone" maxlength="60" />
+            <input id="enroll-passkey-name" placeholder="for example: work laptop, phone" maxlength="60" />
           </label>
           <div class="actions">
-            <button type="button" id="enrol-add-passkey" class="secondary">Add a passkey</button>
+            <button type="button" id="enroll-add-passkey" class="secondary">Add a passkey</button>
           </div>
-          <p id="enrol-passkey-note" class="auth-hint" hidden></p>
+          <p id="enroll-passkey-note" class="auth-hint" hidden></p>
         </div>
 
         <div class="actions">
-          <button type="button" id="enrol-skip" class="secondary">Skip for now</button>
+          <button type="button" id="enroll-skip" class="secondary">Skip for now</button>
         </div>
       </div>
 
@@ -148,26 +144,30 @@
   </div>
 
   <main>
-    <section class="panel" id="connection-panel">
-      <div id="connection-summary" class="connection-summary" hidden>
-        <span class="conn-dot" aria-hidden="true"></span>
-        <strong id="connected-server-name">Connected</strong>
-        <span id="connected-fingerprint" class="fingerprint" title="SSH host key fingerprint"></span>
-        <select id="pbx-switch" class="small" aria-label="Switch to another connected PBX" title="Other PBXs are connected too; pick one to work on it" hidden></select>
-        <button type="button" id="expand-connection-btn" class="secondary small">Servers</button>
-        <button type="button" id="disconnect-mini-btn" class="secondary small writer-only">Disconnect</button>
+    <!-- Which PBX the page is working on. It sits above every page. -->
+    <section id="connection-panel" class="connection-bar" aria-label="PBX connection">
+      <div class="connection-row">
+        <div id="connection-summary" class="connection-summary" hidden>
+          <span class="conn-dot" aria-hidden="true"></span>
+          <strong id="connected-server-name">Connected</strong>
+          <select id="pbx-switch" class="small" aria-label="Switch to another connected PBX" title="Other PBXs are connected too; pick one to work on it" hidden></select>
+          <span id="connected-fingerprint" class="fingerprint" title="SSH host key fingerprint"></span>
+          <button type="button" id="expand-connection-btn" class="quiet small">Servers</button>
+          <button type="button" id="disconnect-mini-btn" class="quiet small writer-only">Disconnect</button>
+        </div>
+
+        <form id="quick-connect-form" class="quick-connect" method="post">
+          <span class="conn-dot is-off" aria-hidden="true"></span>
+          <strong>Not connected</strong>
+          <select id="quick-server" aria-label="Saved PBX server"></select>
+          <input id="quick-password" type="password" placeholder="Password" aria-label="Password" autocomplete="new-password" />
+          <button type="submit">Connect</button>
+          <button type="button" id="manage-servers-btn" class="quiet">Manage servers</button>
+          <span id="live-links" class="live-links" hidden></span>
+        </form>
+
+        <p id="status" role="status"></p>
       </div>
-
-      <form id="quick-connect-form" class="quick-connect" method="post">
-        <span class="conn-dot is-off" aria-hidden="true"></span>
-        <strong>Not connected</strong>
-        <select id="quick-server" aria-label="Saved PBX server"></select>
-        <input id="quick-password" type="password" placeholder="Password" aria-label="Password" autocomplete="new-password" />
-        <button type="submit">Connect</button>
-        <button type="button" id="manage-servers-btn" class="secondary">Manage Servers</button>
-        <span id="live-links" class="live-links" hidden></span>
-      </form>
-
 
       <div id="host-key-warning" class="host-key-warning" role="alert" hidden>
         <strong>SSH host key changed</strong>
@@ -190,76 +190,95 @@
           Only an administrator can forget a stored host key.
         </p>
       </div>
-      <p id="status" role="status">Not connected</p>
     </section>
 
+    <!-- ================================================================== Configuration -->
     <div class="page" id="page-configuration" data-page="configuration" aria-label="Configuration" hidden>
-    <section class="panel grid-two">
-      <div class="col-files">
-        <div class="panel-head">
-          <h2>XML Files</h2>
-          <span id="files-count" class="badge">0 files</span>
-          <span id="reg-count" class="badge reg-badge" hidden></span>
-        </div>
+    <nav class="view-nav" aria-label="Configuration views">
+      <a class="view-link" href="#configuration/editor" data-view="editor">Edit phone</a>
+      <a class="view-link" href="#configuration/bulk" data-view="bulk">Bulk edit <span id="bulk-tab-count" class="tab-count" hidden></span></a>
+      <a class="view-link writer-only" href="#configuration/provision" data-view="provision">Add phones</a>
+    </nav>
 
-        <label class="search-field">Search XML Files
-          <input id="files-search" placeholder="Search filename or station name" />
+    <div class="workbench">
+      <aside class="panel col-files" aria-label="Phones on this PBX">
+        <div class="panel-head">
+          <h2>Phones</h2>
+          <button id="new-phone-btn" type="button" class="secondary small writer-only" title="Start a new phone config">New phone</button>
+        </div>
+        <p class="list-meta">
+          <span id="files-count" class="badge">0 phones</span>
+          <span id="reg-count" class="badge reg-badge" hidden></span>
+        </p>
+
+        <label class="search-field">
+          <span class="sr-only">Search phones</span>
+          <input id="files-search" placeholder="Search name or file" />
         </label>
 
-        <div class="actions compact">
-          <button id="refresh-btn" type="button" class="secondary small">Refresh</button>
-          <button id="select-all-btn" type="button" class="secondary small">Select Shown</button>
-          <button id="select-none-btn" type="button" class="secondary small">Clear</button>
+        <div class="list-tools">
+          <button id="select-all-btn" type="button" class="quiet small" title="Select every phone the search is showing">Select shown</button>
+          <button id="select-none-btn" type="button" class="quiet small">Clear selection</button>
+          <button id="refresh-btn" type="button" class="quiet small">Refresh</button>
         </div>
 
-        <div id="files-loading" class="files-loading" hidden><span class="spinner" aria-hidden="true"></span><span>Loading XML files...</span></div>
+        <div id="files-loading" class="files-loading" hidden><span class="spinner" aria-hidden="true"></span><span>Loading phones...</span></div>
         <ul id="file-list"></ul>
-      </div>
+        <p class="empty-state list-empty when-disconnected">Connect to a PBX to list its phones.</p>
+        <p class="empty-state list-empty when-connected">No phones to show.</p>
+      </aside>
 
-      <div class="col-editor">
-        <div class="panel-head">
-          <h2>Editor</h2>
-          <span id="editor-count" class="badge">No file loaded</span>
+      <div class="workspace">
+      <section class="panel col-editor" id="editor-panel" data-view="editor">
+        <div class="editor-head">
+          <div class="editor-identity">
+            <h2 id="editor-title">No phone open</h2>
+            <p class="editor-sub">
+              <span id="editor-file" class="mono" hidden></span>
+              <span id="editor-reg" class="editor-reg" hidden></span>
+              <span id="editor-prompt">Pick one from the list<span class="writer-only">, or start a new phone</span>.</span>
+            </p>
+          </div>
           <div class="panel-actions">
-            <button type="button" id="clone-btn" class="secondary small writer-only" hidden>Clone</button>
+            <button type="button" id="clone-btn" class="secondary small writer-only" title="Make another phone with this one's settings" hidden>Clone</button>
             <button type="button" id="replace-btn" class="secondary small writer-only" title="The phone's hardware was swapped: keep the config, change the MAC" hidden>Replace</button>
+            <button type="button" id="history-btn" class="secondary small" title="Earlier versions of this phone's config" hidden>History</button>
             <button type="button" id="delete-phone-btn" class="ghost-danger small writer-only" title="Remove this phone's config from the PBX" hidden>Delete</button>
-            <button type="button" id="history-btn" class="secondary small" hidden>History</button>
           </div>
         </div>
 
         <div id="replace-panel" class="history-panel" hidden>
           <div class="history-head">
             <strong>Replace the hardware for <span id="replace-source-label"></span></strong>
-            <button type="button" id="replace-close-btn" class="secondary small">Close</button>
+            <button type="button" id="replace-close-btn" class="quiet small">Close</button>
           </div>
           <p class="history-help">
             For a phone that was swapped for a new unit. The config file is renamed to the new
             phone's MAC, so the new unit picks up exactly the same settings; version history
             and the phone model follow it. The old file name is removed from the PBX, with a
-            copy kept in the Change Log.
+            copy kept in the change log.
           </p>
-          <div class="bulk-controls">
+          <div class="field-grid">
             <label>New phone's MAC address or file name
               <input id="replace-mac" placeholder="00:11:22:33:44:55" autocomplete="off" />
             </label>
           </div>
           <p class="quick-preview">Will rename to: <code id="replace-file-preview">-</code></p>
           <div class="actions">
-            <button type="button" id="replace-confirm-btn">Replace Phone</button>
+            <button type="button" id="replace-confirm-btn">Replace phone</button>
           </div>
         </div>
 
         <div id="clone-panel" class="history-panel" hidden>
           <div class="history-head">
             <strong>New phone from <span id="clone-source-label"></span></strong>
-            <button type="button" id="clone-close-btn" class="secondary small">Close</button>
+            <button type="button" id="clone-close-btn" class="quiet small">Close</button>
           </div>
           <p class="history-help">
             Copies every setting from the open phone into a new config file, with line 1 pointed at
             the new extension. Blank fields keep the open phone's value.
           </p>
-          <div class="bulk-controls">
+          <div class="field-grid">
             <label>MAC address or file name
               <input id="clone-mac" placeholder="00:11:22:33:44:55" autocomplete="off" />
             </label>
@@ -269,8 +288,9 @@
             <label>Line 1 display name
               <input id="clone-display" placeholder="Reception" autocomplete="off" />
             </label>
-            <label>Line 1 SIP password (blank copies the source's)
+            <label>Line 1 SIP password
               <input id="clone-password" type="password" autocomplete="new-password" />
+              <small class="field-hint">Blank copies the open phone's.</small>
             </label>
             <label>Station display name
               <input id="clone-station" placeholder="Reception - 1002" autocomplete="off" />
@@ -278,7 +298,7 @@
           </div>
           <p class="quick-preview">Will create: <code id="clone-file-preview">-</code></p>
           <div class="actions">
-            <button type="button" id="clone-create-btn">Create Phone</button>
+            <button type="button" id="clone-create-btn">Create phone</button>
           </div>
         </div>
 
@@ -286,7 +306,7 @@
           <div class="history-head">
             <strong>Version history</strong>
             <span id="history-meta" class="badge"></span>
-            <button type="button" id="history-close-btn" class="secondary small">Close</button>
+            <button type="button" id="history-close-btn" class="quiet small">Close</button>
           </div>
           <p class="history-help">
             A copy of this file is kept each time it is written through this app.
@@ -298,23 +318,13 @@
           <div id="history-diff" class="history-diff" hidden>
             <div class="history-head">
               <strong id="history-diff-title">Compare</strong>
-              <button type="button" id="history-diff-close-btn" class="secondary small">Hide</button>
+              <button type="button" id="history-diff-close-btn" class="quiet small">Hide</button>
             </div>
             <div id="history-diff-body" class="bulk-results history-list"></div>
           </div>
         </div>
-        <div class="editor-meta">
-          <label>File Name <input id="file-name" placeholder="spa001122334455.xml" /></label>
-          <label>Root Tag <input id="root-key" value="flat-profile" /></label>
-          <label>New Config Source
-            <select id="create-source-select">
-              <option value="blank">Blank</option>
-              <option value="default">Default Template</option>
-            </select>
-          </label>
-        </div>
 
-        <p id="secrets-masked-note" class="bulk-hint" hidden>Passwords and other secrets are hidden for viewer accounts.</p>
+        <p id="secrets-masked-note" class="notice" hidden>Passwords and other secrets are hidden for viewer accounts.</p>
 
         <div class="tabs" role="tablist">
           <button id="tab-quick" class="tab is-active" type="button" role="tab" aria-selected="true">Quick</button>
@@ -324,7 +334,7 @@
         <!-- Quick: task-oriented, no tag syntax required -->
         <div id="panel-quick" class="tab-panel">
           <div class="quick-scope">
-            <span class="quick-scope-label">Apply changes to</span>
+            <span class="quick-scope-label">Changes here go to</span>
             <label class="radio">
               <input type="radio" name="quick-scope" value="file" checked />
               <span id="quick-scope-file-label">the open phone</span>
@@ -337,29 +347,33 @@
 
           <p id="quick-warning" class="quick-warning" hidden></p>
 
-          <h3 class="quick-heading">Lines and Buttons</h3>
-          <p class="bulk-hint">
-            Pick a key to set what it does - a registered line, a speed dial, a BLF, or
-            nothing at all. The app writes the tags and values for you.
+          <h3 class="quick-heading">Lines and buttons</h3>
+          <p class="hint">
+            Laid out as on the phone. Pick a key to make it a line, a speed dial, a BLF, or
+            nothing at all; the app writes the tags for you.
           </p>
-          <div class="quick-model">
-            <label>Phone model
-              <select id="quick-model"></select>
-            </label>
-            <label id="quick-kems-label" hidden>Expansion modules
-              <select id="quick-kems"></select>
-            </label>
-            <label id="quick-custom-label" hidden>Line keys
-              <input id="quick-custom-keys" type="number" min="1" max="100" value="10" />
-            </label>
-            <span id="quick-model-note" class="quick-footer-hint"></span>
+
+          <!-- The phone's own screen: its model along the top, its keys down both sides. -->
+          <div class="phone-screen">
+            <div class="quick-model">
+              <label>Phone model
+                <select id="quick-model"></select>
+              </label>
+              <label id="quick-kems-label" hidden>Expansion modules
+                <select id="quick-kems"></select>
+              </label>
+              <label id="quick-custom-label" hidden>Line keys
+                <input id="quick-custom-keys" type="number" min="1" max="100" value="10" />
+              </label>
+              <span id="quick-model-note" class="quick-model-note"></span>
+            </div>
+            <div id="quick-buttons" class="quick-buttons"></div>
           </div>
-          <div id="quick-buttons" class="quick-buttons"></div>
 
           <div id="quick-button-form" class="quick-form" hidden>
             <div class="quick-form-head">
               <strong id="quick-button-title">Button</strong>
-              <button type="button" id="quick-button-close" class="secondary small">Close</button>
+              <button type="button" id="quick-button-close" class="quiet small">Close</button>
             </div>
             <div class="quick-form-grid">
               <label>Function
@@ -376,191 +390,208 @@
 
           <h3 class="quick-heading">Settings</h3>
           <div id="quick-settings" class="quick-settings"></div>
-
-          <div class="actions quick-footer">
-            <button id="save-quick-btn" type="button" class="writer-only">Save / Upload</button>
-            <span id="quick-staged-note" class="quick-staged-note"></span>
-            <button id="resync-quick-btn" type="button" class="secondary writer-only" title="Tell this phone to fetch its configuration now">Resync Phone</button>
-            <span class="quick-footer-hint">
-              Changes you make here update the open phone's config as you go. <strong>Save / Upload</strong>
-              writes it to the PBX, then <strong>Resync Phone</strong> makes the phone fetch it.
-              For the selected phones, each field has a Preview button that goes through Bulk Edit.
-            </span>
-          </div>
         </div>
 
-        <!-- Advanced: the original raw tag editor -->
+        <!-- Advanced: every tag in the file -->
         <div id="panel-advanced" class="tab-panel" hidden>
-        <div class="toolbar">
-          <button id="save-top-btn" type="button" class="writer-only">Save / Upload</button>
-          <button id="resync-top-btn" type="button" class="secondary writer-only" title="Tell this phone to fetch its configuration now">Resync Phone</button>
-          <button id="create-top-btn" type="button" class="secondary writer-only">Create New</button>
-          <button id="reset-top-btn" type="button" class="secondary">Reset</button>
-          <span class="toolbar-divider" aria-hidden="true"></span>
-          <button id="show-all-top-btn" type="button" class="secondary">Show All Fields</button>
-          <button id="hide-empty-btn" type="button" class="secondary">Hide Empty Values</button>
-          <button id="add-row" type="button" class="secondary">Add Row</button>
+          <details id="file-details" class="fold" open>
+            <summary>File and templates</summary>
+            <div class="fold-body">
+              <p class="hint">
+                A phone's file is named after its MAC address, for example
+                <span class="mono">spa001122334455.xml</span>. To start a new phone, name the
+                file, choose what it starts from, then <strong>Create new phone</strong>.
+              </p>
+              <div class="editor-meta">
+                <label>File name <input id="file-name" placeholder="spa001122334455.xml" /></label>
+                <label>Root tag <input id="root-key" value="flat-profile" /></label>
+                <label>A new phone starts from
+                  <select id="create-source-select">
+                    <option value="blank">Blank</option>
+                    <option value="default">Default template</option>
+                  </select>
+                </label>
+                <button id="create-btn" type="button" class="secondary writer-only">Create new phone</button>
+              </div>
+              <div class="template-controls">
+                <label>Load a template into the editor
+                  <select id="template-select">
+                    <option value="default">Default template</option>
+                  </select>
+                </label>
+                <button id="load-template-btn" type="button" class="secondary">Load template</button>
+                <label>Save these fields as a template
+                  <input id="template-name" placeholder="My office template" />
+                </label>
+                <button id="save-template-btn" type="button" class="secondary writer-only">Save template</button>
+              </div>
+            </div>
+          </details>
+
+          <div class="toolbar">
+            <label class="search-field">
+              <span class="sr-only">Search fields</span>
+              <input id="editor-search" placeholder="Search tag, value or attributes" />
+            </label>
+            <button id="show-all-top-btn" type="button" class="secondary">Show all fields</button>
+            <button id="hide-empty-btn" type="button" class="secondary">Hide empty values</button>
+            <button id="add-row" type="button" class="secondary">Add row</button>
+            <span id="editor-count" class="editor-count">No file loaded</span>
+          </div>
+
+          <div class="table-scroll" id="editor-scroll">
+            <table class="editor-table">
+              <thead>
+                <tr>
+                  <th>Tag</th>
+                  <th>Value</th>
+                  <th>Attributes (JSON)</th>
+                  <th class="col-actions"></th>
+                </tr>
+              </thead>
+              <tbody id="entries-body"></tbody>
+            </table>
+            <p class="empty-state" id="editor-empty">Pick a phone from the list to see its fields.</p>
+          </div>
         </div>
 
-        <details class="template-details">
-          <summary>Templates</summary>
-          <div class="template-controls">
-            <label>Load Template
-              <select id="template-select">
-                <option value="default">Default Template</option>
-              </select>
-            </label>
-            <button id="load-template-btn" type="button" class="secondary">Load Template</button>
-            <label>Save Template As
-              <input id="template-name" placeholder="My Office Template" />
-            </label>
-            <button id="save-template-btn" type="button" class="secondary writer-only">Save Template</button>
-          </div>
-        </details>
+        <!-- One set of actions for both tabs; it stays in reach while the editor scrolls. -->
+        <div class="editor-actions">
+          <button id="save-btn" type="button" class="writer-only">Save to PBX</button>
+          <button id="resync-btn" type="button" class="secondary writer-only" title="Tell this phone to fetch its configuration now">Resync phone</button>
+          <span id="editor-unsaved-note" class="unsaved-note"></span>
+          <span class="actions-spacer"></span>
+          <button id="reset-btn" type="button" class="quiet" title="Put the editor back to how the phone was last loaded or saved">Discard changes</button>
+        </div>
+      </section>
 
-        <label class="search-field">Search Editor
-          <input id="editor-search" placeholder="Search tag, value, or attributes" />
-        </label>
+      <section class="panel" id="bulk-panel" data-view="bulk">
+        <div class="panel-head">
+          <h2>Bulk edit</h2>
+          <span id="bulk-selection-count" class="badge">0 phones selected</span>
+        </div>
+        <p class="hint">
+          Change one tag across many phones at once. Select phones in the list, then
+          <strong>Preview changes</strong> to see exactly what would change before anything is written.
+        </p>
 
-        <div class="table-scroll" id="editor-scroll">
-          <table class="editor-table">
-            <thead>
-              <tr>
-                <th>Tag</th>
-                <th>Value</th>
-                <th>Attributes (JSON)</th>
-                <th class="col-actions"></th>
-              </tr>
-            </thead>
-            <tbody id="entries-body"></tbody>
-          </table>
-          <p class="empty-state" id="editor-empty">Select a file from the list to start editing.</p>
+        <div class="field-grid">
+          <label>Tag <input id="bulk-key" class="mono" placeholder="Proxy_1_" /></label>
+          <label>What to do
+            <select id="bulk-mode">
+              <option value="set">Set (update, or add if missing)</option>
+              <option value="update-existing">Update only where the tag exists</option>
+              <option value="delete">Delete the tag</option>
+            </select>
+          </label>
+          <label>New value <input id="bulk-value" class="mono" placeholder="192.168.1.10:5060" /></label>
+          <label>Attributes (JSON)
+            <input id="bulk-attrs" class="mono" placeholder='{"ua":"na"}' />
+            <small class="field-hint">Blank keeps what each phone has.</small>
+          </label>
         </div>
 
         <div class="actions">
-          <button id="save-btn" type="button" class="writer-only">Save / Upload</button>
-          <button id="resync-btn" type="button" class="secondary writer-only" title="Tell this phone to fetch its configuration now">Resync Phone</button>
-          <button id="create-btn" type="button" class="secondary writer-only">Create New</button>
-          <button id="reset-btn" type="button" class="secondary">Reset</button>
-          <button id="show-all-bottom-btn" type="button" class="secondary">Show All Fields</button>
+          <button id="bulk-preview-btn" type="button">Preview changes</button>
+          <button id="bulk-apply-btn" type="button" class="danger writer-only" disabled>Apply to PBX</button>
+          <label class="check-inline writer-only" title="After writing, tell each changed phone to fetch its configuration">
+            <input type="checkbox" id="bulk-resync" />
+            Resync changed phones after applying
+          </label>
+          <span class="actions-spacer"></span>
+          <label id="bulk-rollback-resync-label" class="check-inline writer-only" title="After rolling back, tell each phone to fetch its restored configuration" hidden>
+            <input type="checkbox" id="bulk-rollback-resync" />
+            Resync rolled-back phones
+          </label>
+          <button id="bulk-rollback-btn" type="button" class="secondary writer-only" hidden>Roll back this batch</button>
         </div>
+
+        <div id="bulk-progress" class="bulk-progress" hidden>
+          <div class="bulk-progress-head">
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="bulk-progress-label">Working...</span>
+          </div>
+          <div class="progress-track">
+            <div id="bulk-progress-bar" class="progress-bar"></div>
+          </div>
         </div>
-      </div>
-    </section>
 
-    <section class="panel" id="bulk-panel">
-      <div class="panel-head">
-        <h2>Bulk Edit</h2>
-        <span id="bulk-selection-count" class="badge">0 files selected</span>
-      </div>
-      <p class="bulk-hint">
-        Change one tag across many config files at once. Tick files in the XML Files list, then
-        <strong>Preview</strong> to see exactly what would change before anything is written.
-      </p>
+        <div id="bulk-results" class="bulk-results"></div>
+      </section>
 
-      <div class="bulk-controls">
-        <label>Tag <input id="bulk-key" placeholder="Proxy_1_" /></label>
-        <label>Mode
-          <select id="bulk-mode">
-            <option value="set">Set (update, or add if missing)</option>
-            <option value="update-existing">Update only where tag exists</option>
-            <option value="delete">Delete tag</option>
-          </select>
-        </label>
-        <label>New Value <input id="bulk-value" placeholder="192.168.1.10:5060" /></label>
-        <label>Attributes (JSON &mdash; blank keeps existing)
-          <input id="bulk-attrs" placeholder='{"ua":"na"}' />
-        </label>
-      </div>
-
-      <div class="actions">
-        <button id="bulk-preview-btn" type="button">Preview Changes</button>
-        <button id="bulk-apply-btn" type="button" class="danger writer-only" disabled>Apply to PBX</button>
-        <button id="bulk-rollback-btn" type="button" class="secondary writer-only" hidden>Roll Back This Batch</button>
-        <label id="bulk-rollback-resync-label" class="check-inline writer-only" title="After rolling back, tell each phone to fetch its restored configuration" hidden>
-          <input type="checkbox" id="bulk-rollback-resync" />
-          Resync rolled-back phones
-        </label>
-        <label class="check-inline writer-only" title="After writing, tell each changed phone to fetch its configuration">
-          <input type="checkbox" id="bulk-resync" />
-          Resync changed phones after applying
-        </label>
-      </div>
-
-      <div id="bulk-progress" class="bulk-progress" hidden>
-        <div class="bulk-progress-head">
-          <span class="spinner" aria-hidden="true"></span>
-          <span id="bulk-progress-label">Working...</span>
+      <section class="panel writer-only" id="provision-panel" data-view="provision">
+        <div class="panel-head">
+          <h2>Add phones from a list</h2>
+          <span id="provision-count" class="badge">No list checked yet</span>
         </div>
-        <div class="progress-track">
-          <div id="bulk-progress-bar" class="progress-bar"></div>
+        <p class="hint">
+          Create many phones at once. Every phone is a copy of the source with its own MAC,
+          extension, display name, SIP password and station name. <strong>Check list</strong>
+          reads the list and reports problems without writing anything.
+        </p>
+
+        <div class="field-grid">
+          <label>Copy settings from
+            <select id="provision-source"></select>
+          </label>
+          <label>Load a CSV file
+            <input id="provision-file" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" />
+          </label>
         </div>
-      </div>
-
-      <div id="bulk-results" class="bulk-results"></div>
-    </section>
-
-    <section class="panel writer-only" id="provision-panel">
-      <div class="panel-head">
-        <h2>Add Phones from a List</h2>
-        <span id="provision-count" class="badge">No list checked yet</span>
-      </div>
-      <p class="bulk-hint">
-        Create many phones at once. Every phone is a copy of the source with its own MAC,
-        extension, display name, SIP password and station name. <strong>Check List</strong>
-        reads the list and reports problems without writing anything.
-      </p>
-
-      <div class="bulk-controls">
-        <label>Copy settings from
-          <select id="provision-source"></select>
+        <label class="field-block">Phones, one per line
+          <textarea id="provision-text" class="mono" rows="8" spellcheck="false"
+            placeholder="mac,extension,name,password,station&#10;00:11:22:33:44:55,1001,Front Desk,s3cret-1,Front Desk - 1001&#10;00:11:22:33:44:56,1002,Kitchen,s3cret-2,Kitchen - 1002"></textarea>
+          <small class="field-hint">
+            Paste from a spreadsheet, or type. Columns: MAC address, extension, display name, SIP
+            password, station name. With a header row they may come in any order; only MAC and
+            extension are required. Commas, tabs and semicolons all work.
+          </small>
         </label>
-        <label>Load a CSV file
-          <input id="provision-file" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" />
-        </label>
-      </div>
-      <label>Phones, one per line (paste from a spreadsheet, or type)
-        <textarea id="provision-text" class="mono" rows="7" spellcheck="false"
-          placeholder="mac,extension,name,password,station&#10;00:11:22:33:44:55,1001,Front Desk,s3cret-1,Front Desk - 1001&#10;00:11:22:33:44:56,1002,Kitchen,s3cret-2,Kitchen - 1002"></textarea>
-      </label>
-      <p class="bulk-hint">
-        Columns: MAC address, extension, display name, SIP password, station name. With a
-        header row they may come in any order; only MAC and extension are required. Commas,
-        tabs and semicolons all work.
-      </p>
 
-      <div class="actions">
-        <button id="provision-check-btn" type="button">Check List</button>
-        <button id="provision-create-btn" type="button" class="danger" disabled>Create Phones</button>
-      </div>
-
-      <div id="provision-progress" class="bulk-progress" hidden>
-        <div class="bulk-progress-head">
-          <span class="spinner" aria-hidden="true"></span>
-          <span id="provision-progress-label">Checking...</span>
+        <div class="actions">
+          <button id="provision-check-btn" type="button">Check list</button>
+          <button id="provision-create-btn" type="button" class="danger" disabled>Create phones</button>
         </div>
-        <div class="progress-track">
-          <div id="provision-progress-bar" class="progress-bar"></div>
-        </div>
-      </div>
 
-      <div id="provision-results" class="bulk-results"></div>
-    </section>
+        <div id="provision-progress" class="bulk-progress" hidden>
+          <div class="bulk-progress-head">
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="provision-progress-label">Checking...</span>
+          </div>
+          <div class="progress-track">
+            <div id="provision-progress-bar" class="progress-bar"></div>
+          </div>
+        </div>
+
+        <div id="provision-results" class="bulk-results"></div>
+      </section>
+      </div>
+    </div>
     </div>
 
+    <!-- ================================================================== Reporting -->
     <div class="page" id="page-reporting" data-page="reporting" aria-label="Reporting" hidden>
-    <section class="panel" id="phones-panel">
+    <nav class="view-nav" aria-label="Reports">
+      <a class="view-link" href="#reporting/phones" data-view="phones">Phones</a>
+      <a class="view-link" href="#reporting/find" data-view="find">Find in configs</a>
+      <a class="view-link" href="#reporting/drift" data-view="drift">Drift</a>
+      <a class="view-link" href="#reporting/changes" data-view="changes">Change log</a>
+      <a class="view-link admin-only" href="#reporting/audit" data-view="audit">Audit log</a>
+    </nav>
+
+    <section class="panel" id="phones-panel" data-view="phones">
       <div class="panel-head">
         <h2>Phones</h2>
         <span id="phones-meta" class="badge">Not connected</span>
       </div>
-      <p class="bulk-hint">
-        Every phone on the connected PBX at a glance: whether it is registered and from where,
-        what it is, and when it was last changed. <strong>Configure</strong> opens it in the editor.
+      <p class="hint">
+        Every phone on the connected PBX: whether it is registered and from where, what it is,
+        and when it was last changed. <strong>Configure</strong> opens it in the editor.
       </p>
 
       <div class="log-controls">
-        <label>Filter
+        <label class="search-field">
+          <span class="sr-only">Filter phones</span>
           <input id="phones-search" placeholder="Search name, MAC, extension, address or status" />
         </label>
         <button id="phones-refresh-btn" type="button" class="secondary">Refresh</button>
@@ -571,19 +602,25 @@
       <div id="phones-results" class="bulk-results"></div>
     </section>
 
-    <section class="panel" id="find-panel">
+    <section class="panel" id="find-panel" data-view="find">
       <div class="panel-head">
-        <h2>Find in Configs</h2>
+        <h2>Find in configs</h2>
         <span id="find-count" class="badge">Not searched yet</span>
       </div>
-      <p class="bulk-hint">
+      <p class="hint">
         Search every phone config on the PBX for a tag, a value, or both. Nothing is written.
-        <strong>Select Matching Phones</strong> ticks the results in the list, ready for a bulk edit.
+        <strong>Select matching phones</strong> selects the results in the list, ready for a bulk edit.
       </p>
 
-      <div class="bulk-controls">
-        <label>Tag (optional; * matches anything) <input id="find-tag" placeholder="Extended_Function_*" /></label>
-        <label>Value (optional) <input id="find-value" placeholder="sub=1001@" /></label>
+      <div class="field-grid">
+        <label>Tag
+          <input id="find-tag" class="mono" placeholder="Extended_Function_*" />
+          <small class="field-hint">Optional. * matches anything.</small>
+        </label>
+        <label>Value
+          <input id="find-value" class="mono" placeholder="sub=1001@" />
+          <small class="field-hint">Optional.</small>
+        </label>
         <label>Match
           <select id="find-mode">
             <option value="contains">Contains (ignores case)</option>
@@ -595,7 +632,7 @@
 
       <div class="actions">
         <button id="find-btn" type="button">Find</button>
-        <button id="find-select-btn" type="button" class="secondary" hidden>Select Matching Phones</button>
+        <button id="find-select-btn" type="button" class="secondary" hidden>Select matching phones</button>
       </div>
 
       <div id="find-progress" class="bulk-progress" hidden>
@@ -611,37 +648,38 @@
       <div id="find-results" class="bulk-results"></div>
     </section>
 
-    <section class="panel" id="drift-panel">
+    <section class="panel" id="drift-panel" data-view="drift">
       <div class="panel-head">
-        <h2>Drift Report</h2>
+        <h2>Drift report</h2>
         <span id="drift-count" class="badge">Not run yet</span>
       </div>
-      <p class="bulk-hint">
+      <p class="hint">
         Compare phones against one you trust and list every setting that differs. Nothing is
         written. Tags that are meant to differ per phone are ignored by default.
       </p>
 
-      <div class="bulk-controls">
+      <div class="field-grid">
         <label>Baseline phone
           <select id="drift-baseline"><option value="">(the open phone)</option></select>
-        </label>
-        <label>Tags to compare (blank for all)
-          <input id="drift-include" placeholder="Proxy_*, Time_Zone, Upgrade_Rule" />
-        </label>
-        <label>Ignore these tags
-          <input id="drift-ignore" />
         </label>
         <label>Phones to check
           <select id="drift-scope">
             <option value="all">Every phone on the PBX</option>
-            <option value="selected">Only the ticked phones</option>
+            <option value="selected">Only the selected phones</option>
           </select>
+        </label>
+        <label>Tags to compare
+          <input id="drift-include" class="mono" placeholder="Proxy_*, Time_Zone, Upgrade_Rule" />
+          <small class="field-hint">Blank compares every tag.</small>
+        </label>
+        <label>Tags to ignore
+          <input id="drift-ignore" class="mono" />
         </label>
       </div>
 
       <div class="actions">
-        <button id="drift-btn" type="button">Run Report</button>
-        <button id="drift-select-btn" type="button" class="secondary" hidden>Select Differing Phones</button>
+        <button id="drift-btn" type="button">Run report</button>
+        <button id="drift-select-btn" type="button" class="secondary" hidden>Select differing phones</button>
       </div>
 
       <div id="drift-progress" class="bulk-progress" hidden>
@@ -657,44 +695,45 @@
       <div id="drift-results" class="bulk-results"></div>
     </section>
 
-    <section class="panel" id="log-panel">
+    <section class="panel" id="log-panel" data-view="changes">
       <div class="panel-head">
-        <h2>Change Log</h2>
+        <h2>Change log</h2>
         <span id="log-meta" class="badge">No log entries yet.</span>
       </div>
-      <p class="bulk-hint">
-        Every write this app makes to a phone config is recorded here, kept separately for each
-        PBX server and retained between connections.
+      <p class="hint">
+        Every write this app makes to a phone config, kept separately for each PBX and
+        retained between connections.
       </p>
 
       <div class="log-controls">
-        <label>PBX Server
+        <label>PBX
           <select id="log-scope-select"></select>
         </label>
-        <label>Filter
-          <input id="log-search" placeholder="Search file, tag, or value" />
+        <label class="search-field">Filter
+          <input id="log-search" placeholder="Search file, tag or value" />
         </label>
         <button id="log-refresh-btn" type="button" class="secondary">Refresh</button>
         <button id="log-export-btn" type="button" class="secondary">Export CSV</button>
-        <button id="log-clear-btn" type="button" class="ghost-danger writer-only admin-only">Clear Log</button>
+        <button id="log-clear-btn" type="button" class="ghost-danger writer-only admin-only">Clear log</button>
       </div>
 
       <div id="log-results" class="bulk-results"></div>
     </section>
 
-    <section class="panel" id="audit-panel" hidden>
+    <section class="panel" id="audit-panel" data-view="audit" hidden>
       <div class="panel-head">
-        <h2>Audit Log</h2>
+        <h2>Audit log</h2>
         <span id="audit-meta" class="badge">Not loaded</span>
       </div>
-      <p class="bulk-hint">
+      <p class="hint">
         Who did what to the app itself: sign-ins and failed attempts, account and role changes,
-        server profiles, connections and keys. Changes to phone configs are in the Change Log
-        above. Administrators only; it cannot be cleared from the app.
+        server profiles, connections and keys. Changes to phone configs are in the change log.
+        Administrators only; it cannot be cleared from the app.
       </p>
 
       <div class="log-controls">
-        <label>Filter
+        <label class="search-field">
+          <span class="sr-only">Filter the audit log</span>
           <input id="audit-search" placeholder="Search user, action, target or address" />
         </label>
         <label class="check-inline">
@@ -709,163 +748,162 @@
     </section>
     </div>
 
+    <!-- ================================================================== Settings -->
     <div class="page" id="page-settings" data-page="settings" aria-label="Settings" hidden>
-    <section class="panel" id="servers-panel">
+    <nav class="view-nav" aria-label="Settings sections">
+      <a class="view-link" href="#settings/servers" data-view="servers">PBX servers</a>
+      <a class="view-link" href="#settings/ssh-key" data-view="ssh-key">SSH key</a>
+      <a class="view-link admin-only" href="#settings/users" data-view="users">Users</a>
+      <a class="view-link" href="#settings/account" data-view="account">Your account</a>
+      <a class="view-link admin-only" href="#settings/app" data-view="app">App</a>
+    </nav>
+
+    <section class="panel" id="servers-panel" data-view="servers">
       <div class="panel-head">
-        <h2>PBX Servers</h2>
+        <h2>PBX servers</h2>
       </div>
-      <p class="bulk-hint">
+      <p class="hint">
         A saved server keeps everything about a PBX except its password. Choose one to edit it,
-        or fill in the fields for a new one. Connect from the bar at the top of any page, or here.
+        or fill in the fields for a new one.
       </p>
-      <p id="servers-admin-note" class="bulk-hint" hidden>
+      <p id="servers-admin-note" class="notice" hidden>
         Saved servers are managed by an administrator. Choose one to connect to it; its settings
         are shown here but cannot be changed.
       </p>
 
-      <form id="connect-form" method="post">
-        <label>Saved PBX Servers
-          <select id="server-select" name="profileId">
-            <option value="">(Direct connection / no saved server selected)</option>
-          </select>
-        </label>
-
-        <label>Server Name (for save)
-          <input id="server-name" placeholder="Main FreePBX" />
-        </label>
-
-        <div class="three-col">
-          <label>Host <input name="host" placeholder="192.168.1.10" /></label>
-          <label>Port <input name="port" type="number" value="22" /></label>
-          <label>Username <input name="username" placeholder="root" /></label>
+      <form id="connect-form" class="settings-form" method="post">
+        <div class="form-group" role="group" aria-labelledby="server-group-server">
+          <h3 id="server-group-server">Server</h3>
+          <div class="field-grid two">
+            <label>Saved server
+              <select id="server-select" name="profileId">
+                <option value="">(Direct connection / no saved server selected)</option>
+              </select>
+            </label>
+            <label>Name
+              <input id="server-name" placeholder="Main FreePBX" />
+              <small class="field-hint">What this server is called in the app.</small>
+            </label>
+          </div>
+          <div class="three-col">
+            <label>Host <input name="host" placeholder="192.168.1.10" /></label>
+            <label>Port <input name="port" type="number" value="22" /></label>
+            <label>Username <input name="username" placeholder="root" /></label>
+          </div>
+          <div class="field-grid two">
+            <label>Sign in to the PBX with
+              <select id="server-auth" name="auth">
+                <option value="password">A password, typed each time</option>
+                <option value="key">The app's SSH key</option>
+              </select>
+            </label>
+            <label id="server-password-label">Password
+              <input name="password" type="password" autocomplete="new-password" />
+              <small class="field-hint">Never saved. Only needed to connect from here.</small>
+            </label>
+          </div>
         </div>
 
-        <label>Sign in to the PBX with
-          <select id="server-auth" name="auth">
-            <option value="password">A password, typed each time</option>
-            <option value="key">The app's SSH key (see SSH Key below)</option>
-          </select>
-        </label>
-        <label id="server-password-label">Password (only needed to connect from here) <input name="password" type="password" autocomplete="new-password" /></label>
-        <label>Remote XML Directory <input name="remoteDir" placeholder="/tftpboot" /></label>
-        <label>SIP Server for speed dial / BLF (optional)
-          <input id="sip-server" placeholder="pbx.example.com:5060" />
-        </label>
-        <label>Resync command (optional - runs on the PBX over SSH; {ext} is the phone's line 1 extension)
-          <input id="resync-command" placeholder='asterisk -rx "pjsip send notify cisco-check-cfg endpoint {ext}"' />
-        </label>
-        <div class="resync-test">
-          <label>Test resync while connected
-            <input id="resync-test-ext" placeholder="1001" />
-          </label>
-          <button type="button" id="resync-test-btn" class="secondary writer-only">Test Resync</button>
+        <div class="form-group" role="group" aria-labelledby="server-group-phones">
+          <h3 id="server-group-phones">Phones on this PBX</h3>
+          <div class="field-grid two">
+            <label>Remote XML directory
+              <input name="remoteDir" class="mono" placeholder="/tftpboot" />
+              <small class="field-hint">Where the PBX keeps the phones' config files.</small>
+            </label>
+            <label>SIP server
+              <input id="sip-server" class="mono" placeholder="pbx.example.com:5060" />
+              <small class="field-hint">Optional. Used to build speed dial and BLF buttons.</small>
+            </label>
+          </div>
+          <div class="field-grid three">
+            <label>Default phone model
+              <select id="profile-model"><option value="">(app default)</option></select>
+              <small class="field-hint">For phones that have no model set.</small>
+            </label>
+            <label id="profile-kems-label" hidden>Expansion modules
+              <select id="profile-kems"></select>
+            </label>
+            <label id="profile-custom-label" hidden>Line keys
+              <input id="profile-custom-keys" type="number" min="1" max="100" value="10" />
+            </label>
+          </div>
         </div>
-        <pre id="resync-test-output" class="resync-output" hidden></pre>
-        <label>Registration status command (optional - lists registered phones; blank for PJSIP)
-          <input id="status-command" placeholder='asterisk -rx "pjsip show contacts"' />
-        </label>
-        <div class="three-col">
-          <label>Default phone model (for phones without one set)
-            <select id="profile-model"><option value="">(app default)</option></select>
+
+        <div class="form-group" role="group" aria-labelledby="server-group-commands">
+          <h3 id="server-group-commands">Commands run on the PBX</h3>
+          <label>Resync command
+            <input id="resync-command" class="mono" placeholder='asterisk -rx "pjsip send notify cisco-check-cfg endpoint {ext}"' />
+            <small class="field-hint">Optional. Runs over SSH to make a phone fetch its config; {ext} is the phone's line 1 extension.</small>
           </label>
-          <label id="profile-kems-label" hidden>Expansion modules
-            <select id="profile-kems"></select>
-          </label>
-          <label id="profile-custom-label" hidden>Line keys
-            <input id="profile-custom-keys" type="number" min="1" max="100" value="10" />
+          <div class="resync-test">
+            <label>Try it on an extension
+              <input id="resync-test-ext" placeholder="1001" />
+            </label>
+            <button type="button" id="resync-test-btn" class="secondary writer-only">Test resync</button>
+          </div>
+          <pre id="resync-test-output" class="resync-output" hidden></pre>
+          <label>Registration status command
+            <input id="status-command" class="mono" placeholder='asterisk -rx "pjsip show contacts"' />
+            <small class="field-hint">Optional. Lists registered phones; leave blank for PJSIP.</small>
           </label>
         </div>
 
-        <div class="actions">
+        <div class="actions form-actions">
           <button type="submit">Connect</button>
-          <button type="button" id="save-server-btn" class="secondary writer-only admin-only">Save Server</button>
+          <button type="button" id="save-server-btn" class="secondary writer-only admin-only">Save server</button>
           <button type="button" id="disconnect-btn" class="secondary writer-only">Disconnect</button>
           <span class="actions-spacer"></span>
-          <button type="button" id="delete-server-btn" class="ghost-danger writer-only admin-only">Delete Server</button>
+          <button type="button" id="delete-server-btn" class="ghost-danger writer-only admin-only">Delete server</button>
         </div>
       </form>
     </section>
 
-    <section class="panel" id="sshkey-panel">
+    <section class="panel" id="sshkey-panel" data-view="ssh-key">
       <div class="panel-head">
-        <h2>SSH Key</h2>
+        <h2>SSH key</h2>
         <span id="sshkey-meta" class="badge">Not loaded</span>
       </div>
-      <p class="bulk-hint">
+      <p class="hint">
         With a key, the app signs in to a PBX by itself and nobody has to type its password.
         The private key never leaves this server; the public key below is what you install
         on the PBX.
       </p>
 
       <div id="sshkey-present" hidden>
-        <label>Public key
+        <label class="field-block">Public key
           <textarea id="sshkey-public" class="mono" rows="3" readonly spellcheck="false"></textarea>
         </label>
-        <p class="bulk-hint">
+        <p class="hint">
           Fingerprint <code id="sshkey-fingerprint"></code>. On the PBX, as the user the app
           connects as, add the public key as one line to <code>~/.ssh/authorized_keys</code>.
-          Then set that server's sign-in to <em>The app's SSH key</em> under PBX Servers.
+          Then set that server's sign-in to <em>The app's SSH key</em> under PBX servers.
         </p>
       </div>
       <p id="sshkey-absent" class="empty-state" hidden></p>
 
       <div class="actions">
-        <button id="sshkey-copy-btn" type="button" class="secondary" hidden>Copy Public Key</button>
-        <button id="sshkey-generate-btn" type="button" hidden>Create Key</button>
-        <button id="sshkey-remove-btn" type="button" class="ghost-danger" hidden>Remove Key</button>
+        <button id="sshkey-copy-btn" type="button" class="secondary" hidden>Copy public key</button>
+        <button id="sshkey-generate-btn" type="button" hidden>Create key</button>
+        <button id="sshkey-remove-btn" type="button" class="ghost-danger" hidden>Remove key</button>
       </div>
     </section>
 
-    <section class="panel admin-only" id="privacy-panel">
-      <div class="panel-head">
-        <h2>Privacy</h2>
-        <span id="privacy-badge" class="badge">Not loaded</span>
-      </div>
-      <p class="bulk-hint">
-        Viewer accounts can open phones and read history. With this on, they see ******** in
-        place of SIP passwords, admin passwords and other secrets; users and administrators
-        always see them.
-      </p>
-      <label class="check-inline"><input type="checkbox" id="privacy-mask-viewers" disabled /> Hide passwords and other secrets from viewers</label>
-    </section>
-
-    <section class="panel" id="version-panel" hidden>
-      <div class="panel-head">
-        <h2>Version and updates</h2>
-        <span id="version-badge" class="badge"></span>
-      </div>
-      <p class="bulk-hint">
-        Once a day the app asks GitHub Container Registry which releases of its image exist and
-        says in the footer when a newer one than this is published. Only the image name is sent.
-        Switch it off for an installation that must not make outbound requests, or that you
-        update on your own schedule.
-      </p>
-      <p id="version-current" class="bulk-hint"></p>
-      <label class="check-inline"><input type="checkbox" id="version-check-enabled" /> Check daily for a newer release</label>
-      <p id="version-locked" class="bulk-hint" hidden>
-        Switched off by <span class="mono">UPDATE_CHECK=false</span> in the environment; remove
-        that variable to control it here.
-      </p>
-      <div class="actions">
-        <button id="version-check-now" type="button" class="secondary">Check now</button>
-      </div>
-    </section>
-
-    <section class="panel" id="users-panel" hidden>
+    <section class="panel" id="users-panel" data-view="users" hidden>
       <div class="panel-head">
         <h2>Users</h2>
         <span id="users-count" class="badge">0 users</span>
       </div>
-      <p class="bulk-hint">
-        Everyone who signs in gets their own account, and the Change Log records which user
-        made each change. Two-factor is enrolled by each user from <strong>Account</strong>.
-        <strong>Users</strong> can edit phones; <strong>viewers</strong> can open phones, history
-        and the log but change nothing; <strong>administrators</strong> also manage accounts.
+      <p class="hint">
+        Everyone who signs in gets their own account, and the change log records which user
+        made each change. <strong>Users</strong> can edit phones; <strong>viewers</strong> can
+        open phones, history and the log but change nothing; <strong>administrators</strong>
+        also manage accounts. Each user sets up two-factor from <strong>Your account</strong>.
       </p>
 
-      <div class="bulk-controls">
+      <div class="field-grid add-user">
         <label>Username <input id="new-username" placeholder="operator" autocomplete="off" /></label>
-        <label>Password (12 characters minimum) <input id="new-password" type="password" autocomplete="new-password" /></label>
+        <label>Password <input id="new-password" type="password" autocomplete="new-password" placeholder="12 characters minimum" /></label>
         <label>Role
           <select id="new-role">
             <option value="user">User</option>
@@ -873,15 +911,15 @@
             <option value="viewer">Viewer (read-only)</option>
           </select>
         </label>
-        <button id="add-user-btn" type="button">Add User</button>
+        <button id="add-user-btn" type="button">Add user</button>
       </div>
 
       <div id="users-results" class="bulk-results"></div>
     </section>
 
-    <section class="panel" id="account-panel" hidden>
+    <section class="panel" id="account-panel" data-view="account" hidden>
       <div class="panel-head">
-        <h2>Account</h2>
+        <h2>Your account</h2>
         <span id="account-mfa-state" class="badge">Two-factor: off</span>
       </div>
 
@@ -893,25 +931,25 @@
               <option value="quick">Quick - lines, buttons and common settings</option>
               <option value="advanced">Advanced - the full tag table</option>
             </select>
+            <small class="field-hint">Which tab the editor starts on. You can always switch between them.</small>
           </label>
-          <p class="bulk-hint">Which tab the editor starts on when you open a phone. You can always switch between them.</p>
         </div>
         <div>
           <h3 class="account-heading">Change password</h3>
           <label>Current password <input id="acct-current" type="password" autocomplete="current-password" /></label>
-          <label>New password (12 characters minimum) <input id="acct-new" type="password" autocomplete="new-password" /></label>
+          <label>New password <input id="acct-new" type="password" autocomplete="new-password" placeholder="12 characters minimum" /></label>
           <div class="actions">
-            <button id="acct-change-password" type="button">Change password</button>
+            <button id="acct-change-password" type="button" class="secondary">Change password</button>
           </div>
         </div>
 
         <div>
           <h3 class="account-heading">Two-factor authentication</h3>
-          <p class="bulk-hint" id="acct-mfa-hint">
+          <p class="hint" id="acct-mfa-hint">
             Protects your account if your password is ever guessed or reused.
           </p>
           <div class="actions">
-            <button id="acct-enable-mfa" type="button">Set up two-factor</button>
+            <button id="acct-enable-mfa" type="button" class="secondary">Set up two-factor</button>
             <button id="acct-disable-mfa" type="button" class="ghost-danger" hidden>Turn off two-factor</button>
           </div>
           <div id="acct-disable-mfa-form" class="inline-confirm" hidden>
@@ -927,16 +965,51 @@
 
         <div>
           <h3 class="account-heading">Passkeys</h3>
-          <p class="bulk-hint">
+          <p class="hint">
             Sign in with a fingerprint, face or PIN instead of a password and code. Your password
             and two-factor settings stay as they are for when a passkey is not to hand.
           </p>
           <ul id="acct-passkeys" class="passkey-list"></ul>
-          <p id="acct-passkey-note" class="bulk-hint" hidden></p>
+          <p id="acct-passkey-note" class="hint" hidden></p>
           <div class="actions">
-            <button id="acct-add-passkey" type="button">Add a passkey</button>
+            <button id="acct-add-passkey" type="button" class="secondary">Add a passkey</button>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section class="panel admin-only" id="privacy-panel" data-view="app">
+      <div class="panel-head">
+        <h2>Privacy</h2>
+        <span id="privacy-badge" class="badge">Not loaded</span>
+      </div>
+      <p class="hint">
+        Viewer accounts can open phones and read history. With this on, they see ******** in
+        place of SIP passwords, admin passwords and other secrets; users and administrators
+        always see them.
+      </p>
+      <label class="check-inline"><input type="checkbox" id="privacy-mask-viewers" disabled /> Hide passwords and other secrets from viewers</label>
+    </section>
+
+    <section class="panel" id="version-panel" data-view="app" hidden>
+      <div class="panel-head">
+        <h2>Version and updates</h2>
+        <span id="version-badge" class="badge"></span>
+      </div>
+      <p class="hint">
+        Once a day the app asks GitHub Container Registry which releases of its image exist and
+        says in the footer when a newer one than this is published. Only the image name is sent.
+        Switch it off for an installation that must not make outbound requests, or that you
+        update on your own schedule.
+      </p>
+      <p id="version-current" class="hint"></p>
+      <label class="check-inline"><input type="checkbox" id="version-check-enabled" /> Check daily for a newer release</label>
+      <p id="version-locked" class="hint" hidden>
+        Switched off by <span class="mono">UPDATE_CHECK=false</span> in the environment; remove
+        that variable to control it here.
+      </p>
+      <div class="actions">
+        <button id="version-check-now" type="button" class="secondary">Check now</button>
       </div>
     </section>
     </div>
@@ -958,7 +1031,7 @@
       <td><input class="attrs mono" placeholder='{"ua":"na"}' /></td>
       <td class="col-actions">
         <div class="row-actions">
-          <button type="button" class="secondary small duplicate-row">Duplicate</button>
+          <button type="button" class="quiet small duplicate-row">Duplicate</button>
           <button type="button" class="ghost-danger small remove-row">Delete</button>
         </div>
       </td>

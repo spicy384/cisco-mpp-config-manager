@@ -16,9 +16,9 @@ nothing here is a real system.
 
 | | |
 |---|---|
-| **Quick editor**: line keys, speed dials and BLFs by picking a key, and the common settings as plain fields. The Advanced tab has the whole tag table.<br>![The editor with the Quick tab](docs/screenshots/editor.png) | **Bulk Edit**: one tag across the ticked phones, previewed file by file before anything is written.<br>![Bulk Edit preview](docs/screenshots/bulk-edit.png) |
+| **Quick editor**: line keys, speed dials and BLFs by picking a key, and the common settings as plain fields. The Advanced tab has the whole tag table.<br>![The editor with the Quick tab](docs/screenshots/editor.png) | **Bulk edit**: one tag across the selected phones, previewed file by file before anything is written.<br>![Bulk edit preview](docs/screenshots/bulk-edit.png) |
 | **Phones**: every phone on the PBX with its registration, address, model and last change.<br>![Phones report](docs/screenshots/phones.png) | **Drift report**: which phones differ from the one you trust, tag by tag.<br>![Drift report](docs/screenshots/drift.png) |
-| **Change Log**: every write the app made, per PBX, with one-click restore.<br>![Change log](docs/screenshots/change-log.png) | **PBX Servers**: saved connections with the SIP server, resync and status commands and default phone model.<br>![PBX Servers settings](docs/screenshots/servers.png) |
+| **Change log**: every write the app made, per PBX, with one-click restore.<br>![Change log](docs/screenshots/change-log.png) | **PBX servers**: saved connections with the SIP server, resync and status commands and default phone model.<br>![PBX servers settings](docs/screenshots/servers.png) |
 
 **Version and updates** under Settings: the running build, and whether a newer image is published.
 
@@ -34,9 +34,14 @@ The app has three pages, reached from the links in the header. Each has its own 
 
 | Page | What is on it |
 |---|---|
-| **Configuration** | The phone list and editor, Bulk Edit, Add Phones from a List |
-| **Reporting** | Phones, Find in Configs, Drift Report, the Change Log, the Audit Log (administrators) |
-| **Settings** | PBX Servers, SSH Key, Users (administrators), Account |
+| **Configuration** | Edit phone, Bulk edit, Add phones - with the phone list beside each |
+| **Reporting** | Phones, Find in configs, Drift, Change log, Audit log (administrators) |
+| **Settings** | PBX servers, SSH key, Users (administrators), Your account, App (administrators) |
+
+Each page shows one of those views at a time, picked from the row of tabs under the
+connection bar; a view has its own address too (`#reporting/drift`, `#settings/account`).
+On Configuration the phone list stays on the left whichever view is showing, since it is
+where you open a phone and where you select the phones a bulk edit or a report works on.
 
 The bar under the header is on every page. It shows which PBX you are working on, or a
 saved-server list and password box to connect with, and the latest status message.
@@ -90,14 +95,14 @@ not one in total, so work on one PBX never waits for another.
 **Bulk changes and history**
 - Compare every phone with a baseline and list the settings that have drifted
 - Find every phone whose config has a given tag or value - which phones still point at the old
-  proxy, which have a BLF to extension 1001 - then tick the results for a bulk edit
+  proxy, which have a BLF to extension 1001 - then select the results for a bulk edit
 - Bulk edit one tag across many config files at once, preview-first, with live progress
 - Per-server change log of every write, showing field-level before and after, kept between
   connections and exportable to CSV
 - Every write keeps a copy of the file first: restore any earlier version from the editor's
-  **History** or straight from the change log, or roll back a whole bulk batch in one go
-- Tell a phone to fetch its new configuration - one phone with **Resync Phone**, or every
-  phone a bulk edit changed with a tick box - using the SSH connection already open
+  **History** or straight from the change log, or roll back a whole bulk batch at once
+- Tell a phone to fetch its new configuration - one phone with **Resync phone**, or every
+  phone a bulk edit changed with a checkbox - using the SSH connection already open
 - See which phones are actually registered: a status dot and address next to every phone in
   the list, read from the PBX and refreshed every minute
 
@@ -105,14 +110,15 @@ not one in total, so work on one PBX never waits for another.
 The editor has two tabs. **Quick** covers the changes you make most often without needing to
 know tag names or value syntax. **Advanced** is the original tag/value/attribute table,
 unchanged, for anything Quick does not cover. Phones open on Quick unless you choose
-Advanced under **Settings > Account > Editor**; the choice is kept with your account.
+Advanced under **Settings > Your account > Editor**; the choice is kept with your account.
 
-Everything Quick writes can be applied to **the open phone** or to **the phones ticked in the
-XML Files list**. Bulk changes go through the same preview-then-confirm flow as
+Everything Quick writes can be applied to **the open phone** or to **the phones selected in the
+phone list**. Bulk changes go through the same preview-then-confirm flow as
 [Bulk Edit](#bulk-edit), so you always see a per-phone diff before anything is written.
 
-### Lines and Buttons
-Pick one of the 16 keys and choose what it does. For example, setting button 6 to
+### Lines and buttons
+The keys are laid out as they are on the phone: the first half down the left of the screen,
+the rest down the right (1-5 and 6-10 on an 8841). Pick a key and choose what it does. For example, setting button 6 to
 **BLF + speed dial + call pickup** for extension `1001` named `IT Helpdesk` writes:
 
 ```xml
@@ -146,11 +152,11 @@ pre-filled from it. Before you apply, the editor shows exactly which tags and va
 write.
 
 ### Phone model
-The key grid shows as many line keys as the phone has. Pick the model at the top of
-**Lines and Buttons**; it is remembered for that phone (a clone inherits it), and a PBX
-server profile can set a default for phones without one. Keys beyond the model's count that
-already have something configured are still shown, marked *beyond model*, so nothing in the
-config is ever hidden.
+The screen shows as many line keys as the phone has. Pick the model along the top of it;
+the choice is remembered for that phone (a clone inherits it), and a PBX server profile can
+set a default for phones without one. Expansion-module keys follow in a block under the
+screen, as do keys beyond the model's count that already have something configured, so
+nothing in the config is ever hidden.
 
 | Model | Line keys | Expansion modules |
 |---|---|---|
@@ -183,39 +189,40 @@ documentation and marked *unverified* in the list. If one is wrong for your phon
 | Wallpaper | `Phone_Background` = `Download Picture` and `Picture_Download_URL` |
 
 > For the open phone, a Quick change updates the config as soon as you make it, and the
-> Save button says *unsaved changes* until you press **Save / Upload**. That keeps one save
-> path, so the change log, History and Reset behave exactly as they do for a manual edit.
+> bar at the foot of the editor says *Unsaved changes* until you press **Save to PBX**. That
+> keeps one save path, so the change log, History and **Discard changes** behave exactly as
+> they do for a manual edit.
 > For the selected phones, each field has **Preview on selected phones**, which goes
 > through Bulk Edit's preview-then-confirm flow.
 
 ### Rolling out firmware
 The **Firmware upgrade rule** setting turns a firmware push into an ordinary bulk change:
 
-1. Put the firmware load where the phones can fetch it, and tick the phones to upgrade in
-   the XML Files list. Loads are per model family (88xx, 78xx, 68xx), so do one family at
+1. Put the firmware load where the phones can fetch it, and select the phones to upgrade in
+   the phone list. Loads are per model family (88xx, 78xx, 68xx), so do one family at
    a time.
 2. On the Quick tab choose **the selected phones**, enter the load's URL under *Firmware
    upgrade rule* and press **Preview on selected phones**.
-3. Review the preview, tick **Resync changed phones after applying**, and **Apply to PBX**.
+3. Review the preview, check **Resync changed phones after applying**, and **Apply to PBX**.
 
 Each phone fetches its config on the resync, sees the new rule and upgrades; the
 registration dots show it drop off and come back. Anything Cisco's rule syntax allows can
 be entered, including a condition such as
 `( $SWVER ne 11.3.7 )? http://pbx/firmware/sip88xx.11-3-7MPP0001-272.loads`. As with any
-bulk change, **Roll Back This Batch** puts the previous rule back.
+bulk change, **Roll back this batch** puts the previous rule back.
 
 ## Bulk Edit
 Change a single setting across all (or selected) phone configs without opening each file.
 
-1. Tick the files in the **XML Files** list. `Select Shown` ticks everything matching the
+1. Select the phones in the **Phones** list. `Select shown` selects everything matching the
    current search box, so you can filter first (e.g. by station name) and then select.
-2. In the **Bulk Edit** panel enter the **Tag** (e.g. `Proxy_1_`) and pick a **Mode**:
+2. Under **Configuration > Bulk edit** enter the **Tag** (e.g. `Proxy_1_`) and choose **What to do**:
    - **Set** - update the tag, or add it if the file does not have it yet.
-   - **Update only where tag exists** - never creates the tag; files without it are skipped.
-   - **Delete tag** - removes the tag entirely.
+   - **Update only where the tag exists** - never creates the tag; files without it are skipped.
+   - **Delete the tag** - removes the tag entirely.
 3. Leave **Attributes** blank to keep each file's existing attributes (e.g. `ua="na"`).
    Supply JSON such as `{"ua":"rw"}` only if you want to overwrite them.
-4. Click **Preview Changes**. Nothing is written yet - you get a per-file table showing the
+4. Click **Preview changes**. Nothing is written yet - you get a per-file table showing the
    current value and what it would become.
 5. Click **Apply to PBX** to write. You will be asked to confirm first.
 
@@ -223,7 +230,7 @@ While a preview or apply is running, a progress bar shows `Applying to 3 of 47: 
 so you can see it working file by file. The buttons stay disabled until the run finishes.
 Only one bulk run can be in flight at a time, because the app holds a single SFTP connection.
 
-Safety behaviour:
+Safety behavior:
 - Nothing is written until you preview and then explicitly confirm.
 - Editing the tag/value/mode or changing the file selection clears the preview, so
   **Apply** can never run against a stale preview.
@@ -247,7 +254,7 @@ to its own extension, say) are copied as they are; adjust those in the Quick edi
 The new file is logged as *Created ... cloned from ...* and opened in the editor.
 
 ## Adding phones from a list
-**Add Phones from a List** creates many phones in one go. Paste the list from a
+**Configuration > Add phones** creates many phones at once. Paste the list from a
 spreadsheet or load a CSV file:
 
 ```
@@ -262,17 +269,17 @@ mac,extension,name,password,station
 - Every phone is a copy of the source - the open phone, any phone on the PBX, or a saved
   template - with line 1 pointed at its own extension, exactly as **Clone** does. A phone
   source also passes on its phone model.
-- **Check List** reads the list and changes nothing. It reports lines that cannot be
+- **Check list** reads the list and changes nothing. It reports lines that cannot be
   created (not a MAC, no extension, a file that already exists, the same phone twice) and
   warns about things worth a look (an extension already in use, no SIP password given).
-- **Create Phones** then writes only the lines that passed, as one job with progress, and
+- **Create phones** then writes only the lines that passed, as one job with progress, and
   logs each as a created file. A list can hold up to 500 phones.
 
 Passwords in the list are sent to the app to be written into the configs; they are not
 kept anywhere else and never appear in the results or the change log.
 
 ## Drift report
-**Drift Report** compares phones against one you trust - the open phone, or any phone
+**Reporting > Drift** compares phones against one you trust - the open phone, or any phone
 picked from the list - and shows every setting where they differ, side by side with the
 baseline's value. Nothing is written.
 
@@ -281,8 +288,8 @@ baseline's value. Nothing is written.
 - *Ignore these tags* starts with the ones that are meant to differ per phone - station
   name, extensions, user IDs, passwords, display names and the programmable keys. Edit the
   list to suit; clear it to ignore nothing.
-- Check every phone on the PBX, or only the ones ticked in the file list.
-- **Select Differing Phones** ticks the results, ready for a bulk edit to bring them back
+- Check every phone on the PBX, or only the ones selected in the phone list.
+- **Select differing phones** selects the results, ready for a bulk edit to bring them back
   in line.
 
 A tag present on one side and missing on the other counts as a difference, as does a
@@ -301,21 +308,21 @@ in the Change Log recreates it exactly as it was. As with every write, the actio
 refused if that copy cannot be stored.
 
 ## Phones
-The **Phones** panel on the Reporting page lists every phone on the connected PBX with its
+**Reporting > Phones** lists every phone on the connected PBX with its
 name, MAC address, line 1 extension, model, registration status, the address it registered from
 and its round-trip time, config size, and when it was last changed through this app. It shows
 15 phones at a time and scrolls for the rest, or **Show all** expands it. It can be filtered
 and exported as CSV, and **Configure** opens the phone in the editor.
 
 ## Find in configs
-**Find in Configs** searches every phone config on the PBX for a tag, a value, or both, and
+**Reporting > Find in configs** searches every phone config on the PBX for a tag, a value, or both, and
 lists each match with the phone it belongs to. Nothing is written and nothing is logged.
 
 - The tag matches by name, ignoring case; `*` matches anything, so `Extended_Function_*`
   finds every programmable key.
 - The value can be matched as *contains* (ignoring case), *exactly*, or as a regular
   expression.
-- **Select Matching Phones** ticks the results in the file list, ready for Bulk Edit, and
+- **Select matching phones** selects the results in the phone list, ready for a bulk edit, and
   fills in the tag if you searched for one.
 
 Password values show as `(hidden)` in the results, as in the change log, though a phone can
@@ -333,7 +340,7 @@ For a server deployment see [Running in Docker](#running-in-docker). To run it d
    npm start
    ```
 3. Open [http://localhost:3000](http://localhost:3000).
-4. Create the first administrator when prompted, and enrol two-factor if you want it. See
+4. Create the first administrator when prompted, and enroll two-factor if you want it. See
    [Accounts and two-factor authentication](#accounts-and-two-factor-authentication).
 5. Add a PBX server profile, enter its password, and connect.
 
@@ -375,7 +382,7 @@ recorded as a summary, since there is no previous version to compare against.
 - Use the **PBX Server** dropdown to view the history of any server you have written to,
   including ones you are not currently connected to.
 - **Filter** searches file name, tag, and values. **Export CSV** exports the current filter.
-- **Clear Log** permanently deletes that server's history after a confirmation.
+- **Clear log** permanently deletes that server's history after a confirmation.
 - Each server keeps its most recent 2000 entries; older ones roll off.
 - Stored in `data/change-log.json`.
 
@@ -388,9 +395,9 @@ it stores the file exactly as it was. That makes every change undoable:
   field by field, how that version differs from the file on the PBX now and changes nothing;
   viewers can use it too.
 - **Restore** in the change log puts the file back as it was *before that row's change*.
-- **Roll Back This Batch** appears after a bulk apply and restores every file the batch
-  changed, with the same progress bar as the apply. Its **Resync rolled-back phones** tick
-  box, unticked every time, tells each restored phone to fetch its config afterwards.
+- **Roll back this batch** appears after a bulk apply and restores every file the batch
+  changed, with the same progress bar as the apply. Its **Resync rolled-back phones**
+  checkbox, unchecked every time, tells each restored phone to fetch its config afterward.
 
 Restore always shows what will change - the field-level differences between the version
 and the file as it is on the PBX right now - before writing anything, and it stores the
@@ -418,19 +425,19 @@ template). A phone restarts only if the change it fetched requires it.
 
 Resync is always a separate, deliberate step:
 
-- **Resync Phone** in the editor, next to Save, resyncs the open phone. Save never
+- **Resync phone** in the editor, next to Save, resyncs the open phone. Save never
   resyncs by itself, so you can make several changes and push them once.
 - **Resync changed phones after applying** in Bulk Edit resyncs every phone the batch
-  actually changed, as a second stage with its own progress. Untick it and nothing is sent.
-  **Roll Back This Batch** has the same tick box, also unticked by default.
+  actually changed, as a second stage with its own progress. Uncheck it and nothing is sent.
+  **Roll back this batch** has the same checkbox, also unchecked by default.
 - A phone with no line 1 extension is skipped and says so. Every resync, sent, skipped or
   failed, is a row in the change log.
 
 ### Which phones are online
 While connected, the file list shows a dot next to every phone that has a line 1 extension:
 green when the PBX has it registered and answering, amber when it is registered but not
-responding to qualify, grey when the PBX has no registration for it. Hover for the address it
-registered from and the round-trip time; the badge in the panel header gives the count. The
+responding to qualify, gray when the PBX has no registration for it. Hover for the address it
+registered from and the round-trip time; the badge at the top of the phone list gives the count. The
 list is refreshed when it loads, every minute while the page is visible, and on **Refresh**.
 
 It is read from the PBX with the profile's *Registration status command*, by default:
@@ -444,7 +451,7 @@ If the PBX returns something else the badge says *Status unavailable* and hoveri
 what the PBX printed.
 
 ### If resync does not work
-Use **Test Resync** under **Settings > PBX Servers** while connected: it runs the command for an
+Use **Test resync** under **Settings > PBX servers** while connected: it runs the command for an
 extension you type and shows exactly what the PBX printed. The usual causes:
 
 - **The SSH user cannot run `asterisk`.** Connecting as `root` works out of the box.
@@ -592,7 +599,7 @@ The footer shows the running version (from `package.json`) and, in the container
 commit and build date baked in by the workflow. Once a day the app lists the image's tags
 on GitHub Container Registry and, when a higher release than its own is published, the
 footer says so with the `docker compose pull` to run; administrators can **Check now**.
-Only the image name goes over the wire. To switch the check off, untick **Check daily for
+Only the image name goes over the wire. To switch the check off, uncheck **Check daily for
 a newer release** under **Settings → Version and updates** (administrators; takes effect at
 once and is remembered in `app-settings.json`), or set `UPDATE_CHECK=false` in the
 environment, which wins and locks the checkbox. Set `UPDATE_IMAGE` if you publish the
@@ -606,18 +613,18 @@ for npm dependencies and GitHub Actions versions.
 
 ## Accounts and two-factor authentication
 The app has its own sign-in. On first run it asks you to create an administrator, then
-offers to enrol two-factor straight away.
+offers to enroll two-factor right away.
 
 - **Passwords** are hashed with scrypt (salted, per-user). They are never stored or logged
   in plain text and never leave the server.
 - **Two-factor** is standard TOTP (RFC 6238), so any authenticator works - Google
-  Authenticator, Aegis, 1Password, Bitwarden. Enrol by scanning the QR code, or type the
+  Authenticator, Aegis, 1Password, Bitwarden. Enroll by scanning the QR code, or type the
   secret in by hand.
-- **Recovery codes**: ten single-use codes are issued at enrolment and shown once. Save
+- **Recovery codes**: ten single-use codes are issued at enrollment and shown once. Save
   them - they are stored hashed and cannot be recovered, only regenerated.
-- **A used TOTP code cannot be replayed**, including the one used to enrol. If you enrol
+- **A used TOTP code cannot be replayed**, including the one used to enroll. If you enroll
   and immediately sign out, wait for the next code.
-- **Passkeys**: anyone can add passkeys under **Settings > Account** (a phone, a laptop, a hardware
+- **Passkeys**: anyone can add passkeys under **Settings > Your account** (a phone, a laptop, a hardware
   key; up to ten) and then use **Sign in with a passkey** on the sign-in card. No username,
   password or code is asked for: the passkey needs the device plus a fingerprint, face or
   PIN, which is the same two-factor guarantee TOTP gives the password path. The password
@@ -680,7 +687,7 @@ authentication existed show `-`.
 
 ### If someone loses their authenticator
 An administrator opens **Settings > Users** and clicks **Reset MFA**. That user can then sign in with
-their password alone and enrol again. If the *only* administrator is locked out, stop the
+their password alone and enroll again. If the *only* administrator is locked out, stop the
 container, edit `users.json` in the data directory, set `"mfaEnrolled": false` and
 `"totpSecret": null` on that account, and start it again.
 
@@ -688,7 +695,7 @@ container, edit `users.json` in the data directory, set `"mfaEnrolled": false` a
 By default the app signs in to a PBX with a password that someone types each time. It can
 use an SSH key instead:
 
-1. Under **Settings > SSH Key**, an administrator presses **Create Key**. The app makes an
+1. Under **Settings > SSH key**, an administrator presses **Create key**. The app makes an
    ed25519 key pair and shows the public half.
 2. On the PBX, as the user the app connects as, add that line to `~/.ssh/authorized_keys`:
 
@@ -698,7 +705,7 @@ use an SSH key instead:
    chmod 600 ~/.ssh/authorized_keys
    ```
 
-3. Under **Settings > PBX Servers**, set that server's *Sign in to the PBX with* to
+3. Under **Settings > PBX servers**, set that server's *Sign in to the PBX with* to
    *The app's SSH key* and save it.
 
 From then on the connection bar shows no password box for that server, and if its
@@ -714,8 +721,8 @@ Things to weigh before turning it on:
 - It is a good moment to stop using `root`: create a dedicated user on the PBX that can
   write the provisioning directory and run the resync command (see *If resync does not
   work*), and install the key for that user only.
-- **Replace Key** makes a new pair; every PBX refuses the app until the new public key is
-  installed. **Remove Key** deletes the app's copy but cannot remove it from any PBX: take
+- **Replace key** makes a new pair; every PBX refuses the app until the new public key is
+  installed. **Remove key** deletes the app's copy but cannot remove it from any PBX: take
   the line out of `authorized_keys` there.
 
 To use a key you already have, mount it into the container and set `SSH_KEY_FILE` to its
@@ -775,7 +782,7 @@ crosses a network - in particular when a reverse proxy runs on a **different hos
 that hop would otherwise carry passwords, TOTP codes and session cookies in clear text.
 
 **Self-signed, generated for you.** Set `TLS_ENABLED=true` and the app creates a certificate
-in `/data/tls` on first boot and reuses it afterwards, regenerating when it is missing,
+in `/data/tls` on first boot and reuses it afterward, regenerating when it is missing,
 unreadable, or within 30 days of expiry:
 
 ```yaml

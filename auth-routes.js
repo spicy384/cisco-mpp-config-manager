@@ -786,7 +786,7 @@ function createAuth({ dataDir, servesTls = false }) {
     if (!ctx || !expectedChallenge || !response || typeof response.id !== "string") {
       return res.status(401).json({ error: "Passkey sign-in expired. Try again." });
     }
-    const refuse = () => res.status(401).json({ error: "That passkey is not recognised here." });
+    const refuse = () => res.status(401).json({ error: "That passkey is not recognized here." });
     const found = findUserByPasskey(response.id);
     if (!found) return refuse();
     const { user, passkey } = found;
@@ -836,12 +836,12 @@ function createAuth({ dataDir, servesTls = false }) {
   });
 
   /**
-   * Begins TOTP enrolment; nothing is stored until the code is confirmed.
+   * Begins TOTP enrollment; nothing is stored until the code is confirmed.
    *
    * Replacing an authenticator that is already enrolled needs the account password or
    * a current code from it ({ password } or { code } in the body). Otherwise whoever
    * gets hold of a signed-in browser could swap in their own second factor without
-   * knowing either. First-time enrolment needs nothing extra.
+   * knowing either. First-time enrollment needs nothing extra.
    */
   router.post("/api/auth/mfa/setup", requireAuth, async (req, res) => {
     const account = findUserById(req.user.id);
@@ -890,7 +890,7 @@ function createAuth({ dataDir, servesTls = false }) {
   router.post("/api/auth/mfa/confirm", requireAuth, (req, res) => {
     const user = findUserById(req.user.id);
     if (!user?.pendingTotpSecret) {
-      return res.status(400).json({ error: "Start enrolment first." });
+      return res.status(400).json({ error: "Start enrollment first." });
     }
 
     const counter = auth.verifyTotp(user.pendingTotpSecret, req.body?.code);

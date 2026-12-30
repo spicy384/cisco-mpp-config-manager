@@ -53,13 +53,9 @@ const rootKeyInput = document.getElementById("root-key");
 const createSourceSelect = document.getElementById("create-source-select");
 const addRowBtn = document.getElementById("add-row");
 const saveBtn = document.getElementById("save-btn");
-const saveTopBtn = document.getElementById("save-top-btn");
 const createBtn = document.getElementById("create-btn");
-const createTopBtn = document.getElementById("create-top-btn");
 const resetBtn = document.getElementById("reset-btn");
-const resetTopBtn = document.getElementById("reset-top-btn");
 const showAllTopBtn = document.getElementById("show-all-top-btn");
-const showAllBottomBtn = document.getElementById("show-all-bottom-btn");
 const hideEmptyBtn = document.getElementById("hide-empty-btn");
 const searchInput = document.getElementById("editor-search");
 const themeToggleBtn = document.getElementById("theme-toggle");
@@ -95,10 +91,13 @@ const resyncTestExtInput = document.getElementById("resync-test-ext");
 const resyncTestBtn = document.getElementById("resync-test-btn");
 const resyncTestOutput = document.getElementById("resync-test-output");
 const resyncBtn = document.getElementById("resync-btn");
-const resyncTopBtn = document.getElementById("resync-top-btn");
-const resyncQuickBtn = document.getElementById("resync-quick-btn");
-const saveQuickBtn = document.getElementById("save-quick-btn");
-const quickStagedNote = document.getElementById("quick-staged-note");
+const unsavedNote = document.getElementById("editor-unsaved-note");
+const editorTitleEl = document.getElementById("editor-title");
+const editorFileEl = document.getElementById("editor-file");
+const editorRegEl = document.getElementById("editor-reg");
+const fileDetailsEl = document.getElementById("file-details");
+const newPhoneBtn = document.getElementById("new-phone-btn");
+const bulkTabCountEl = document.getElementById("bulk-tab-count");
 const statusCommandInput = document.getElementById("status-command");
 const quickModelSelect = document.getElementById("quick-model");
 const quickKemsLabel = document.getElementById("quick-kems-label");
@@ -339,7 +338,7 @@ function applyTheme(theme) {
   // The button also holds icons, so only the label text is swapped.
   const label = themeToggleBtn.querySelector(".theme-label");
   if (label) {
-    label.textContent = currentTheme === "dark" ? "Light Theme" : "Dark Theme";
+    label.textContent = currentTheme === "dark" ? "Light theme" : "Dark theme";
   }
 
   writeStored("pbx-theme", currentTheme);
@@ -587,9 +586,7 @@ async function api(path, options = {}) {
 }
 
 function updateShowAllButtons() {
-  const label = showAllFields ? "Show Important Fields" : "Show All Fields";
-  showAllTopBtn.textContent = label;
-  showAllBottomBtn.textContent = label;
+  showAllTopBtn.textContent = showAllFields ? "Show important fields" : "Show all fields";
 }
 
 function applyRowVisibility() {
@@ -619,13 +616,36 @@ function applyRowVisibility() {
   }
 
   updateEditorCount(visible, total);
-  hideEmptyBtn.textContent = hideEmpty ? "Show Empty Values" : "Hide Empty Values";
+  hideEmptyBtn.textContent = hideEmpty ? "Show empty values" : "Hide empty values";
   updateShowAllButtons();
+}
+
+/** The editor's heading: the open phone's name, its file, and whether it is registered. */
+function updateEditorHeading() {
+  document.getElementById("editor-prompt").hidden = Boolean(currentFile);
+  if (!currentFile) {
+    editorTitleEl.textContent = "No phone open";
+    editorFileEl.hidden = true;
+    editorRegEl.hidden = true;
+    return;
+  }
+  const station = (baseline.entries || []).find((e) => e.key === "Station_Display_Name")?.value;
+  editorTitleEl.textContent = String(station || "").trim() || currentFile;
+  editorFileEl.textContent = currentFile;
+  editorFileEl.hidden = false;
+
+  const reg = registrations?.files?.[currentFile];
+  editorRegEl.hidden = !reg;
+  if (reg) {
+    const dot = document.createElement("span");
+    dot.className = `reg-dot reg-${reg.status}`;
+    editorRegEl.replaceChildren(dot, describeRegistration(reg));
+  }
 }
 
 function updateEditorCount(visible, total) {
   if (total === 0) {
-    editorCountEl.textContent = currentFile ? "0 fields" : "No file loaded";
+    editorCountEl.textContent = currentFile ? "0 fields" : "";
     return;
   }
 
@@ -702,7 +722,7 @@ let editorPending = null;
 function setEditorPending(kind) {
   editorPending = kind || null;
   const busy = Boolean(editorPending);
-  for (const btn of [saveBtn, saveTopBtn, saveQuickBtn, createBtn, createTopBtn]) {
+  for (const btn of [saveBtn, createBtn]) {
     btn.disabled = busy;
   }
   fileListEl.classList.toggle("is-busy", busy);
@@ -740,6 +760,7 @@ function setBaseline(rootKey, entries) {
     // entry (masked: true, for a viewer) would make an untouched phone look edited.
     entries: deepClone(entries || []).map(({ key, value, attributes }) => ({ key, value, attributes }))
   };
+  updateEditorHeading();
 }
 
 // --- secrets hidden from viewers -------------------------------------------------------------
@@ -812,7 +833,7 @@ function makeFileRowDiv(className, text, strong = false) {
 
 function renderFileList(files) {
   fileListEl.innerHTML = "";
-  filesCountEl.textContent = `${files.length} file${files.length === 1 ? "" : "s"}`;
+  filesCountEl.textContent = `${files.length} phone${files.length === 1 ? "" : "s"}`;
 
   for (const file of files) {
     const li = document.createElement("li");
@@ -823,7 +844,7 @@ function renderFileList(files) {
     checkbox.className = "file-check";
     checkbox.checked = selectedFiles.has(file.name);
     checkbox.title = "Select for bulk edit";
-    // Keep ticking the box from also opening the file in the editor.
+    // Keep checking the box from also opening the file in the editor.
     checkbox.addEventListener("click", (e) => e.stopPropagation());
     checkbox.addEventListener("change", () => {
       if (checkbox.checked) {
@@ -848,7 +869,6 @@ function renderFileList(files) {
     }
     details.appendChild(stationRow);
     details.appendChild(makeFileRowDiv("file-name", file.name, true));
-    details.appendChild(makeFileRowDiv("file-size", `${(file.size || 0).toLocaleString()} bytes`));
 
     li.appendChild(checkbox);
     li.appendChild(details);
@@ -1076,6 +1096,7 @@ async function refreshRegistrations(force = false) {
   }
 
   renderFileList(getFilteredFiles());
+  updateEditorHeading();
   renderPhoneReport();
 }
 
@@ -1281,11 +1302,10 @@ async function openPhoneInEditor(name) {
   if (name !== currentFile && !confirmDiscardEdits("open another phone")) {
     return;
   }
-  showPage("configuration");
+  showPage("configuration", "editor-panel");
   if (name !== currentFile) {
     await loadFile(name);
   }
-  document.querySelector(".col-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function exportPhonesCsv() {
@@ -1486,6 +1506,7 @@ async function loadFile(name) {
   updateQuickScopeHints();
 
   showTab(preferredEditorTab());
+  fileDetailsEl.open = false;
   historyBtn.hidden = false;
   cloneBtn.hidden = false;
   clonePanel.hidden = true;
@@ -1506,7 +1527,7 @@ function resetEditorToBaseline() {
   rootKeyInput.value = baseline.rootKey || "flat-profile";
   loadEntriesIntoEditor(deepClone(baseline.entries || []));
   refreshQuickDirty();
-  setStatus("Editor reset to last loaded state.");
+  setStatus("Changes discarded.");
 }
 
 async function saveCurrentFile() {
@@ -1827,7 +1848,9 @@ function disconnectFromServer() {
 
 function onSelectionChanged() {
   const count = selectedFiles.size;
-  bulkSelectionCountEl.textContent = `${count} file${count === 1 ? "" : "s"} selected`;
+  bulkSelectionCountEl.textContent = `${count} phone${count === 1 ? "" : "s"} selected`;
+  bulkTabCountEl.textContent = String(count);
+  bulkTabCountEl.hidden = count === 0;
   if (quickSchemaData) {
     updateQuickScopeHints();
   }
@@ -1856,7 +1879,7 @@ function readBulkEditRequest() {
   }
 
   if (selectedFiles.size === 0) {
-    throw new Error("Tick at least one file in the XML Files list.");
+    throw new Error("Select at least one phone in the list.");
   }
 
   const attrsText = bulkAttrsInput.value.trim();
@@ -1914,7 +1937,7 @@ function renderBulkResults(data) {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const headRow = document.createElement("tr");
-  const columns = ["Phone", "File", "Status", "Current Value", "New Value"];
+  const columns = ["Phone", "File", "Status", "Current value", "New value"];
   if (data.resync) {
     columns.push("Resync");
   }
@@ -2116,8 +2139,8 @@ async function applyBulkEdit() {
       ? `delete tag "${dialogText(request.key)}"`
       : `set "${dialogText(request.key)}" to "${SENSITIVE_TAG_RE.test(request.key) ? "(hidden)" : dialogText(request.value)}"`);
 
-  if (!confirm(`Write to the PBX now?\n\nThis will ${action} across ${fileCount} selected file${fileCount === 1 ? "" : "s"}.\n\nA copy of each file is kept first, so the batch can be rolled back afterwards.${unsavedEditsWarning(request.fileNames.includes(currentFile))}`)) {
-    setStatus("Bulk edit cancelled.");
+  if (!confirm(`Write to the PBX now?\n\nThis will ${action} across ${fileCount} selected file${fileCount === 1 ? "" : "s"}.\n\nA copy of each file is kept first, so the batch can be rolled back afterward.${unsavedEditsWarning(request.fileNames.includes(currentFile))}`)) {
+    setStatus("Bulk edit canceled.");
     return;
   }
 
@@ -2563,7 +2586,7 @@ async function restoreVersion(fileName, versionId) {
       + unsavedEditsWarning(fileName === currentFile)
   );
   if (!ok) {
-    setStatus("Restore cancelled.");
+    setStatus("Restore canceled.");
     return;
   }
 
@@ -2592,7 +2615,7 @@ function offerBatchRollback(job) {
   lastAppliedJob = possible ? job : null;
   bulkRollbackBtn.hidden = !possible;
   bulkRollbackResyncLabel.hidden = !possible;
-  // Unticked every time: resyncing is always a deliberate choice.
+  // Unchecked every time: resyncing is always a deliberate choice.
   bulkRollbackResyncInput.checked = false;
 }
 
@@ -2611,7 +2634,7 @@ async function rollbackBatch() {
       + unsavedEditsWarning(job.results.some((item) => item.name === currentFile))
   );
   if (!ok) {
-    setStatus("Roll back cancelled.");
+    setStatus("Roll back canceled.");
     return;
   }
 
@@ -2692,7 +2715,7 @@ function summarizeResync(results) {
 /** Tells the open phone to fetch its config. Deliberately separate from Save. */
 async function resyncCurrentPhone() {
   if (!currentFile) {
-    setStatus("Open a phone from the XML Files list first.", true);
+    setStatus("Open a phone from the list first.", true);
     return;
   }
 
@@ -2704,7 +2727,7 @@ async function resyncCurrentPhone() {
       + "The phone may restart if the change requires it."
   );
   if (!ok) {
-    setStatus("Resync cancelled.");
+    setStatus("Resync canceled.");
     return;
   }
 
@@ -2744,15 +2767,9 @@ async function testResync() {
   setStatus(result.ok ? `Resync command worked for ${ext}.` : `Resync command failed for ${ext}; see the output below.`, !result.ok);
 }
 
-saveQuickBtn.addEventListener("click", () => {
-  saveCurrentFile().catch((error) => setStatus(error.message, true));
+resyncBtn.addEventListener("click", () => {
+  resyncCurrentPhone().catch((error) => setStatus(error.message, true));
 });
-
-for (const btn of [resyncBtn, resyncTopBtn, resyncQuickBtn]) {
-  btn.addEventListener("click", () => {
-    resyncCurrentPhone().catch((error) => setStatus(error.message, true));
-  });
-}
 
 resyncTestBtn.addEventListener("click", () => {
   testResync().catch((error) => setStatus(error.message, true));
@@ -2837,7 +2854,10 @@ function updateModelNote() {
   const from = phoneModelSource === "phone"
     ? "set for this phone"
     : (lastConnectionInfo?.defaultModel ? "profile default" : "app default");
-  quickModelNote.textContent = `${QuickConfig.describeModelChoice(choice)} (${from})`;
+  // The model is in the box beside this; the note adds the total (expansion modules included)
+  // and where the choice came from.
+  const keys = QuickConfig.lineKeyCount(choice);
+  quickModelNote.textContent = `${keys} line key${keys === 1 ? "" : "s"}, ${from}`;
 }
 
 /** The Quick tab's model controls: change the grid now, and remember it for the open phone. */
@@ -2958,7 +2978,7 @@ for (const input of [cloneMacInput, cloneExtInput, cloneDisplayInput, clonePassw
 // --- replace and retire --------------------------------------------------------------------
 
 /**
- * Empties the editor: no phone is open afterwards, by name or by content. The list and
+ * Empties the editor: no phone is open afterward, by name or by content. The list and
  * the selections stay. Anything still on its way for the phone that was open (a load,
  * the tail of a save) is disowned by the new epoch.
  */
@@ -2970,6 +2990,7 @@ function closeOpenPhone() {
   editorMasked = false;
   fileNameInput.value = "";
   rootKeyInput.value = "flat-profile";
+  fileDetailsEl.open = true;
   historyBtn.hidden = true;
   historyPanel.hidden = true;
   historyListEl.replaceChildren();
@@ -3038,9 +3059,9 @@ async function replacePhone() {
     `Replace the hardware for ${dialogText(currentStationLabel(), 120)}?\n\n`
       + `${dialogText(source)} will be renamed to ${dialogText(fileName)}, so the new phone gets the same config. `
       + `The old phone will no longer be provisioned.\n\n`
-      + "A copy of the old file is kept in the Change Log."
+      + "A copy of the old file is kept in the change log."
   )) {
-    setStatus("Replace cancelled.");
+    setStatus("Replace canceled.");
     return;
   }
 
@@ -3065,10 +3086,10 @@ async function deleteOpenPhone() {
   if (!confirm(
     `Delete ${dialogText(currentStationLabel(), 120)}?\n\n`
       + "Its config file is removed from the PBX, so the phone will no longer be provisioned. "
-      + "A copy is kept: Restore on its row in the Change Log brings it back."
+      + "A copy is kept: Restore on its row in the change log brings it back."
       + unsavedEditsWarning(true)
   )) {
-    setStatus("Delete cancelled.");
+    setStatus("Delete canceled.");
     return;
   }
 
@@ -3076,7 +3097,7 @@ async function deleteOpenPhone() {
   closeOpenPhone();
   await refreshFiles();
   await refreshLogScopes();
-  setStatus(`${result.message}. Restore it from the Change Log if that was a mistake.`);
+  setStatus(`${result.message}. Restore it from the change log if that was a mistake.`);
 }
 
 replaceBtn.addEventListener("click", openReplacePanel);
@@ -3409,7 +3430,7 @@ async function runDrift() {
   const request = { baseline, include: driftIncludeInput.value, ignore: driftIgnoreInput.value };
   if (driftScopeSelect.value === "selected") {
     if (selectedFiles.size === 0) {
-      setStatus("Tick the phones to check in the XML Files list first.", true);
+      setStatus("Select the phones to check in the phone list first.", true);
       return;
     }
     request.fileNames = [...selectedFiles];
@@ -3851,7 +3872,7 @@ function clearWorkspace() {
   connectedScopeKey = null;
   renderLogEntries();
   fileListEl.innerHTML = "";
-  filesCountEl.textContent = "0 files";
+  filesCountEl.textContent = "0 phones";
   allFiles = [];
   selectedFiles.clear();
   populateDriftBaselines();
@@ -3978,7 +3999,7 @@ function renderSshKey() {
   sshKeyCopyBtn.hidden = !info.exists;
   sshKeyGenerateBtn.hidden = !admin || !managed;
   sshKeyRemoveBtn.hidden = !admin || !managed || !info.exists;
-  sshKeyGenerateBtn.textContent = info.exists ? "Replace Key" : "Create Key";
+  sshKeyGenerateBtn.textContent = info.exists ? "Replace key" : "Create key";
   sshKeyGenerateBtn.className = info.exists ? "secondary" : "";
 
   if (info.exists) {
@@ -4160,20 +4181,52 @@ auditExportBtn.addEventListener("click", exportAuditCsv);
 // One document, three views. The view is in the URL (#reporting), so Back, reload and
 // bookmarks all land where you expect.
 const PAGES = ["configuration", "reporting", "settings"];
+// Each page shows one view at a time; the first listed is the one a bare #page opens.
+const VIEWS = {
+  configuration: ["editor", "bulk", "provision"],
+  reporting: ["phones", "find", "drift", "changes", "audit"],
+  settings: ["servers", "ssh-key", "users", "account", "app"]
+};
 let currentPage = null;
+// The address the page was opened at. Some views are an administrator's, and who is signed
+// in is not known until after the first page is shown, so it is looked at again then.
+let openedAt = location.hash;
+// The view last shown on each page, so coming back to a page returns to it.
+const currentView = {};
 
-function pageFromHash() {
-  const wanted = location.hash.replace(/^#/, "");
-  return PAGES.includes(wanted) ? wanted : "configuration";
+function routeFromHash() {
+  const [page, view] = location.hash.replace(/^#/, "").split("/");
+  return PAGES.includes(page) ? { page, view: view || null } : { page: "configuration", view: null };
 }
 
-/** Shows one page; with a panel id, also brings that panel into view. */
-function showPage(name, panelId = null) {
+function pageFromHash() {
+  return routeFromHash().page;
+}
+
+/** A view the signed-in account may not see (its tab is hidden) falls back to the page's first. */
+function allowedView(page, view) {
+  const link = document.querySelector(`#page-${page} .view-link[data-view="${view}"]`);
+  if (!VIEWS[page].includes(view) || !link) {
+    return VIEWS[page][0];
+  }
+  return getComputedStyle(link).display === "none" ? VIEWS[page][0] : view;
+}
+
+/**
+ * Shows one page and one view on it. `target` names the view, or a panel's id (the view
+ * holding that panel is shown); without it the page opens on the view it last showed.
+ */
+function showPage(name, target = null) {
   const page = PAGES.includes(name) ? name : "configuration";
-  const changed = page !== currentPage;
+  const panel = target ? document.getElementById(target) : null;
+  const wanted = panel?.dataset.view || (VIEWS[page].includes(target) ? target : null) || currentView[page] || VIEWS[page][0];
+  const view = allowedView(page, wanted);
+  const changed = page !== currentPage || view !== currentView[page];
+  const pageChanged = page !== currentPage;
   // The first page shown replaces the URL rather than adding a history entry.
   const navigate = currentPage === null ? "replaceState" : "pushState";
   currentPage = page;
+  currentView[page] = view;
 
   for (const el of document.querySelectorAll(".page")) {
     el.hidden = el.dataset.page !== page;
@@ -4187,20 +4240,37 @@ function showPage(name, panelId = null) {
       link.removeAttribute("aria-current");
     }
   }
-  if (location.hash.replace(/^#/, "") !== page) {
-    history[navigate](null, "", `#${page}`);
+  // A class, not the hidden attribute: some panels are also hidden by the account's role.
+  const pageEl = document.getElementById(`page-${page}`);
+  pageEl.dataset.showing = view;
+  for (const el of pageEl.querySelectorAll("[data-view]:not(.view-link)")) {
+    el.classList.toggle("is-view-hidden", el.dataset.view !== view);
+  }
+  for (const link of pageEl.querySelectorAll(".view-link")) {
+    const active = link.dataset.view === view;
+    link.classList.toggle("is-active", active);
+    if (active) {
+      link.setAttribute("aria-current", "page");
+    } else {
+      link.removeAttribute("aria-current");
+    }
   }
 
-  if (changed && page === "reporting") {
+  const hash = view === VIEWS[page][0] ? page : `${page}/${view}`;
+  if (location.hash.replace(/^#/, "") !== hash) {
+    history[navigate](null, "", `#${hash}`);
+  }
+
+  if (changed && page === "reporting" && view === "phones") {
     // The phone table measures its rows to cap its height, which only works once it shows.
     renderPhoneReport();
   }
 
-  if (changed && page === "reporting" && currentUser?.role === "admin") {
+  if (changed && page === "reporting" && view === "audit" && currentUser?.role === "admin") {
     refreshAudit().catch((error) => setStatus(error.message, true));
   }
 
-  if (changed && page === "settings" && currentUser) {
+  if (pageChanged && page === "settings" && currentUser) {
     refreshSshKey().catch((error) => setStatus(error.message, true));
     renderAccountPanel();
     if (currentUser.role === "admin") {
@@ -4209,12 +4279,15 @@ function showPage(name, panelId = null) {
     }
   }
 
-  const panel = panelId ? document.getElementById(panelId) : null;
-  if (panel) {
-    panel.scrollIntoView({ behavior: "smooth", block: "start" });
-  } else if (changed) {
+  if (changed) {
     window.scrollTo(0, 0);
   }
+}
+
+function showRoute() {
+  const { page, view } = routeFromHash();
+  // A bare #page from the address bar or a bookmark means that page's first view.
+  showPage(page, view || VIEWS[page][0]);
 }
 
 for (const link of document.querySelectorAll("#page-nav .page-link")) {
@@ -4223,8 +4296,14 @@ for (const link of document.querySelectorAll("#page-nav .page-link")) {
     showPage(link.dataset.page);
   });
 }
-window.addEventListener("popstate", () => showPage(pageFromHash()));
-window.addEventListener("hashchange", () => showPage(pageFromHash()));
+for (const link of document.querySelectorAll(".view-link")) {
+  link.addEventListener("click", (e) => {
+    e.preventDefault();
+    showPage(link.closest(".page").dataset.page, link.dataset.view);
+  });
+}
+window.addEventListener("popstate", showRoute);
+window.addEventListener("hashchange", showRoute);
 
 themeToggleBtn.addEventListener("click", () => {
   applyTheme(currentTheme === "dark" ? "light" : "dark");
@@ -4332,7 +4411,6 @@ function toggleShowAllFields() {
 }
 
 showAllTopBtn.addEventListener("click", toggleShowAllFields);
-showAllBottomBtn.addEventListener("click", toggleShowAllFields);
 
 addRowBtn.addEventListener("click", () => addRow());
 
@@ -4353,13 +4431,28 @@ async function handleCreateClick() {
 }
 
 saveBtn.addEventListener("click", handleSaveClick);
-saveTopBtn.addEventListener("click", handleSaveClick);
-
 createBtn.addEventListener("click", handleCreateClick);
-createTopBtn.addEventListener("click", handleCreateClick);
-
 resetBtn.addEventListener("click", resetEditorToBaseline);
-resetTopBtn.addEventListener("click", resetEditorToBaseline);
+
+// "New phone" puts the editor where a config is started: nothing open, the file's name to fill in.
+newPhoneBtn.addEventListener("click", () => {
+  if (editorPending) {
+    setStatus("Wait for the save or load under way to finish first.", true);
+    return;
+  }
+  if (currentFile && !confirmDiscardEdits("start a new phone")) {
+    return;
+  }
+  if (currentFile) {
+    closeOpenPhone();
+    renderFileList(getFilteredFiles());
+  }
+  showPage("configuration", "editor-panel");
+  showTab("advanced");
+  fileDetailsEl.open = true;
+  fileNameInput.focus();
+  setStatus("Name the new phone's file, choose what it starts from, then Create new phone.");
+});
 
 // Ctrl/Cmd+S saves the open file. Worth having when the editor holds hundreds of
 // rows and the Save buttons have scrolled out of reach.
@@ -4456,46 +4549,96 @@ function highestConfiguredKey() {
   return Math.min(highest, quickSchemaData ? quickSchemaData.lineKeyCount : highest);
 }
 
+/** Keys on the phone itself, without its expansion modules. */
+function baseKeyCount(choice) {
+  const clean = QuickConfig.normalizeModelChoice(choice)
+    || { model: QuickConfig.DEFAULT_MODEL, kems: 0, customKeys: 0 };
+  const model = QuickConfig.findModel(clean.model);
+  return Math.max(1, model.id === "custom" ? clean.customKeys : model.keys);
+}
+
+function makeQuickButton(i, state, { beyond, modelKeys }) {
+  const card = document.createElement("button");
+  card.type = "button";
+  card.className = "quick-button" + (state && state.type !== "unused" ? " is-set" : "") + (beyond ? " is-beyond" : "");
+  if (beyond) card.title = `Key ${i} is beyond this model's ${modelKeys} line keys. It is still in the config.`;
+  if (quickEditingIndex === i) card.classList.add("is-editing");
+
+  const num = document.createElement("span");
+  num.className = "quick-button-num";
+  num.textContent = String(i);
+
+  const desc = document.createElement("span");
+  desc.className = "quick-button-desc";
+  desc.textContent = QuickConfig.describeLineKey(state);
+
+  const nameEl = document.createElement("span");
+  nameEl.className = "quick-button-name";
+  // Only when it adds something: a speed dial already reads "Speed dial 7002 (Reception)".
+  const name = state?.name || "";
+  nameEl.textContent = name && !desc.textContent.includes(name) ? name : "";
+
+  card.append(num, desc, nameEl);
+  card.addEventListener("click", () => openQuickButton(i));
+  return card;
+}
+
+/**
+ * The keys as they sit on the phone: the first half down the left of the screen, the rest
+ * down the right (1-5 and 6-10 on an 8841). Expansion-module keys, and keys set in the
+ * config beyond what the model has, follow in a block of their own.
+ */
 function renderQuickButtons() {
   if (!quickSchemaData) return;
   quickButtonsEl.replaceChildren();
 
-  const modelKeys = QuickConfig.lineKeyCount(effectiveModelChoice());
+  const choice = effectiveModelChoice();
+  const modelKeys = QuickConfig.lineKeyCount(choice);
+  const baseKeys = Math.min(baseKeyCount(choice), modelKeys);
   const shown = Math.max(modelKeys, highestConfiguredKey());
+  // Two-key phones (6821, 7821) have both keys down the left of the screen.
+  const leftCount = baseKeys <= 2 ? baseKeys : Math.ceil(baseKeys / 2);
+
+  const left = document.createElement("div");
+  left.className = "key-col key-col-left";
+  const right = document.createElement("div");
+  right.className = "key-col key-col-right";
+  const extra = document.createElement("div");
+  extra.className = "key-extra";
 
   for (let i = 1; i <= shown; i += 1) {
     const state = readLineKeyFromEditor(i);
     const beyond = i > modelKeys;
     if (beyond && (!state || state.type === "unused")) continue;
 
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "quick-button" + (state && state.type !== "unused" ? " is-set" : "") + (beyond ? " is-beyond" : "");
-    if (beyond) card.title = `Key ${i} is beyond this model's ${modelKeys} line keys. It is still in the config.`;
-    if (quickEditingIndex === i) card.classList.add("is-editing");
+    const card = makeQuickButton(i, state, { beyond, modelKeys });
+    if (i <= leftCount) {
+      left.appendChild(card);
+    } else if (i <= baseKeys) {
+      right.appendChild(card);
+    } else {
+      extra.appendChild(card);
+    }
+  }
 
-    const num = document.createElement("span");
-    num.className = "quick-button-num";
-    num.textContent = String(i);
+  const face = document.createElement("div");
+  face.className = "key-face" + (right.childElementCount ? "" : " is-single");
+  face.append(left);
+  if (right.childElementCount) face.append(right);
+  quickButtonsEl.append(face);
 
-    const desc = document.createElement("span");
-    desc.className = "quick-button-desc";
-    desc.textContent = QuickConfig.describeLineKey(state);
-
-    const nameEl = document.createElement("span");
-    nameEl.className = "quick-button-name";
-    nameEl.textContent = state?.name || "";
-
-    card.append(num, desc, nameEl);
-    card.addEventListener("click", () => openQuickButton(i));
-    quickButtonsEl.appendChild(card);
+  if (extra.childElementCount) {
+    const label = document.createElement("p");
+    label.className = "key-extra-label";
+    label.textContent = modelKeys > baseKeys ? "Expansion module keys" : "Keys beyond this model";
+    quickButtonsEl.append(label, extra);
   }
 }
 
 function openQuickButton(index) {
   quickEditingIndex = index;
   quickForm.hidden = false;
-  quickButtonTitle.textContent = `Button ${index}`;
+  quickButtonTitle.textContent = `Key ${index}`;
 
   const state = readLineKeyFromEditor(index) || { type: "unused" };
   quickTypeSelect.value = state.type;
@@ -4601,12 +4744,13 @@ function renderQuickSettings() {
     input.value = QuickConfig.readSetting(setting.id, entries);
     label.appendChild(input);
 
-    const hint = document.createElement("p");
-    hint.className = "quick-setting-hint";
+    const hint = document.createElement("small");
+    hint.className = "field-hint";
     hint.textContent = setting.hint || "";
+    if (setting.hint) label.appendChild(hint);
 
     // For the open phone, leaving the field is enough: the config is updated at once and
-    // Save / Upload writes it. For the selected phones a change must be previewed first.
+    // Save to PBX writes it. For the selected phones a change must be previewed first.
     input.addEventListener("change", () => {
       if (quickScope() === "file") {
         applyQuickSetting(setting.id, input.value);
@@ -4620,7 +4764,7 @@ function renderQuickSettings() {
     preview.addEventListener("click", () => applyQuickSetting(setting.id, input.value));
 
     row.append(label, preview);
-    quickSettingsEl.append(row, hint);
+    quickSettingsEl.append(row);
   }
 }
 
@@ -4654,7 +4798,7 @@ function mergeIntoEditor(produced) {
 async function applyQuickChange(produced, description) {
   if (quickScope() === "bulk") {
     if (selectedFiles.size === 0) {
-      setStatus("Tick some phones in the XML Files list first.", true);
+      setStatus("Select some phones in the list first.", true);
       return;
     }
     // A Quick field pre-filled from a masked phone holds the stars, not the secret.
@@ -4693,7 +4837,7 @@ async function applyQuickChange(produced, description) {
     previewedEdit = request;
     bulkApplyBtn.disabled = false;
     setStatus(`${description}: ${changeCount} phone${changeCount === 1 ? "" : "s"} would change. Review below, then Apply to PBX.`);
-    document.getElementById("bulk-results").scrollIntoView({ behavior: "smooth", block: "start" });
+    showPage("configuration", "bulk-panel");
     return;
   }
 
@@ -4705,7 +4849,7 @@ async function applyQuickChange(produced, description) {
   mergeIntoEditor(produced);
   renderQuickButtons();
   refreshQuickDirty();
-  setStatus(`${description} updated. Press Save / Upload to write it to the PBX.`);
+  setStatus(`${description} updated. Save to PBX writes it.`);
 }
 
 /** Whether the editor differs from what was last loaded or saved. */
@@ -4733,7 +4877,7 @@ function confirmDiscardEdits(action) {
   }
   return confirm(
     `${editorSubject()} has unsaved changes.\n\n`
-      + `If you ${action}, they will be lost. Press Cancel to go back and Save / Upload first.`
+      + `If you ${action}, they will be lost. Press Cancel to go back and Save to PBX first.`
   );
 }
 
@@ -4752,12 +4896,11 @@ window.addEventListener("beforeunload", (event) => {
   }
 });
 
-/** The Quick tab's Save button says when there is something to write. */
+/** The Save bar says when there is something to write. (Named for the tab it began on.) */
 function refreshQuickDirty() {
   const dirty = Boolean(currentFile || fileNameInput.value.trim()) && editorIsDirty();
-  saveQuickBtn.textContent = dirty ? "Save / Upload (unsaved changes)" : "Save / Upload";
-  saveQuickBtn.classList.toggle("has-staged", dirty);
-  quickStagedNote.textContent = dirty ? "Unsaved changes. Press Save / Upload to write them to the PBX." : "";
+  saveBtn.classList.toggle("has-unsaved", dirty);
+  unsavedNote.textContent = dirty ? "Unsaved changes" : "";
 }
 
 // Edits made directly in the Advanced table count too.
@@ -4835,7 +4978,7 @@ function updateQuickScopeHints() {
 
   const problems = [];
   if (bulk && selectedFiles.size === 0) {
-    problems.push("No phones are ticked in the XML Files list.");
+    problems.push("No phones are selected in the list.");
   }
   if (!sipServerForQuick()) {
     problems.push("No SIP server is set on this PBX profile, so speed dial and BLF buttons cannot be built.");
@@ -4901,7 +5044,7 @@ const authLoginForm = document.getElementById("auth-login-form");
 const authMfaForm = document.getElementById("auth-mfa-form");
 const authRecoveryForm = document.getElementById("auth-recovery-form");
 const authSetupForm = document.getElementById("auth-setup-form");
-const authEnrol = document.getElementById("auth-enrol");
+const authEnroll = document.getElementById("auth-enroll");
 const authRecoveryCodes = document.getElementById("auth-recovery-codes");
 
 const currentUserEl = document.getElementById("current-user");
@@ -4921,7 +5064,7 @@ const AUTH_STEPS = {
   mfa: authMfaForm,
   recovery: authRecoveryForm,
   setup: authSetupForm,
-  enrol: authEnrol,
+  enroll: authEnroll,
   codes: authRecoveryCodes
 };
 
@@ -4930,7 +5073,7 @@ const AUTH_TITLES = {
   mfa: "Two-factor authentication",
   recovery: "Use a recovery code",
   setup: "Welcome - create your administrator",
-  enrol: "Set up two-factor authentication",
+  enroll: "Set up two-factor authentication",
   codes: "Save your recovery codes"
 };
 
@@ -4944,7 +5087,7 @@ function hideAuthOverlay() {
   authOverlay.hidden = true;
   document.body.classList.remove("auth-locked");
   setAuthMessage("");
-  forgetEnrolmentSecrets(null);
+  forgetEnrollmentSecrets(null);
 }
 
 /**
@@ -4952,11 +5095,11 @@ function hideAuthOverlay() {
  * own steps. Leaving a step takes them out of the page, so nothing is left behind a
  * hidden element for whoever uses this browser next.
  */
-function forgetEnrolmentSecrets(stepShown) {
-  if (stepShown !== "enrol") {
-    document.getElementById("enrol-qr").removeAttribute("src");
-    document.getElementById("enrol-secret").value = "";
-    document.getElementById("enrol-code").value = "";
+function forgetEnrollmentSecrets(stepShown) {
+  if (stepShown !== "enroll") {
+    document.getElementById("enroll-qr").removeAttribute("src");
+    document.getElementById("enroll-secret").value = "";
+    document.getElementById("enroll-code").value = "";
   }
   if (stepShown !== "codes") {
     document.getElementById("recovery-code-list").textContent = "";
@@ -4968,7 +5111,7 @@ function setAuthStep(step) {
   for (const [name, el] of Object.entries(AUTH_STEPS)) {
     el.hidden = name !== step;
   }
-  forgetEnrolmentSecrets(step);
+  forgetEnrollmentSecrets(step);
   authTitle.textContent = AUTH_TITLES[step] || "Sign in";
   setAuthMessage("");
   // The passkey button only helps where the browser can actually use one.
@@ -4976,7 +5119,7 @@ function setAuthStep(step) {
 
   const focus = {
     login: "auth-username", mfa: "auth-mfa-code", recovery: "auth-recovery-code",
-    setup: "setup-username", enrol: "enrol-code"
+    setup: "setup-username", enroll: "enroll-code"
   }[step];
   if (focus) {
     setTimeout(() => document.getElementById(focus)?.focus(), 30);
@@ -5002,7 +5145,7 @@ function isAdmin() {
 }
 
 // A saved server's settings. Everyone can read them (and connect through the server);
-// only an administrator can change them, so for everyone else they are greyed out.
+// only an administrator can change them, so for everyone else they are grayed out.
 const PROFILE_FIELDS = [
   serverNameInput,
   connectForm.elements.host,
@@ -5254,7 +5397,7 @@ authSetupForm.addEventListener("submit", async (e) => {
     if (!acceptSignIn(data)) {
       return;
     }
-    await beginEnrolment();
+    await beginEnrollment();
   } catch (error) {
     setAuthMessage(error.message);
   }
@@ -5280,7 +5423,7 @@ authLoginForm.addEventListener("submit", async (e) => {
     }
     // Nudge, do not force: an operator locked out mid-incident helps nobody.
     if (data.mfaSetupRequired) {
-      await beginEnrolment();
+      await beginEnrollment();
       return;
     }
     await onSignedIn();
@@ -5329,14 +5472,14 @@ authRecoveryForm.addEventListener("submit", async (e) => {
 document.getElementById("auth-use-recovery").addEventListener("click", () => setAuthStep("recovery"));
 document.getElementById("auth-use-totp").addEventListener("click", () => setAuthStep("mfa"));
 
-/** Starts authenticator enrolment. At first sign-in the same step also offers a passkey. */
-async function beginEnrolment({ offerPasskey = true } = {}) {
+/** Starts authenticator enrollment. At first sign-in the same step also offers a passkey. */
+async function beginEnrollment({ offerPasskey = true } = {}) {
   try {
     const data = await api("/api/auth/mfa/setup", { method: "POST", body: "{}" });
-    document.getElementById("enrol-qr").src = data.qrDataUrl;
-    document.getElementById("enrol-secret").value = data.secret;
-    prepareEnrolPasskey(offerPasskey);
-    showAuthOverlay("enrol");
+    document.getElementById("enroll-qr").src = data.qrDataUrl;
+    document.getElementById("enroll-secret").value = data.secret;
+    prepareEnrollPasskey(offerPasskey);
+    showAuthOverlay("enroll");
   } catch (error) {
     // From Account the sign-in screen is not showing, so its message line would not be seen.
     if (authOverlay.hidden) {
@@ -5347,11 +5490,11 @@ async function beginEnrolment({ offerPasskey = true } = {}) {
   }
 }
 
-document.getElementById("enrol-confirm").addEventListener("click", async () => {
+document.getElementById("enroll-confirm").addEventListener("click", async () => {
   try {
     const data = await api("/api/auth/mfa/confirm", {
       method: "POST",
-      body: JSON.stringify({ code: document.getElementById("enrol-code").value })
+      body: JSON.stringify({ code: document.getElementById("enroll-code").value })
     });
     // The account is enrolled from here on; the Account panel reads this.
     if (currentUser) {
@@ -5365,7 +5508,7 @@ document.getElementById("enrol-confirm").addEventListener("click", async () => {
   }
 });
 
-document.getElementById("enrol-skip").addEventListener("click", async () => {
+document.getElementById("enroll-skip").addEventListener("click", async () => {
   await onSignedIn();
 });
 
@@ -5374,12 +5517,12 @@ document.getElementById("enrol-skip").addEventListener("click", async () => {
 // The same step that offers the authenticator code also offers a passkey. Either, both
 // or neither can be set up; once a passkey is added the way out reads "Continue".
 
-/** Resets the passkey block each time the enrolment step is shown. */
-function prepareEnrolPasskey(offer = true) {
-  const block = document.getElementById("enrol-passkey");
-  const button = document.getElementById("enrol-add-passkey");
-  const note = document.getElementById("enrol-passkey-note");
-  const nameInput = document.getElementById("enrol-passkey-name");
+/** Resets the passkey block each time the enrollment step is shown. */
+function prepareEnrollPasskey(offer = true) {
+  const block = document.getElementById("enroll-passkey");
+  const button = document.getElementById("enroll-add-passkey");
+  const note = document.getElementById("enroll-passkey-note");
+  const nameInput = document.getElementById("enroll-passkey-name");
   const blocker = passkeyBlocker();
   // Not offered when two-factor is switched on later from Account, where the Passkeys
   // section sits right beside it.
@@ -5391,13 +5534,13 @@ function prepareEnrolPasskey(offer = true) {
   note.hidden = !blocker;
   note.classList.remove("is-ok");
   note.textContent = blocker ? `${blocker} You can add one later under Account.` : "";
-  document.getElementById("enrol-skip").textContent = "Skip for now";
+  document.getElementById("enroll-skip").textContent = "Skip for now";
 }
 
-document.getElementById("enrol-add-passkey").addEventListener("click", async () => {
-  const button = document.getElementById("enrol-add-passkey");
-  const note = document.getElementById("enrol-passkey-note");
-  const nameInput = document.getElementById("enrol-passkey-name");
+document.getElementById("enroll-add-passkey").addEventListener("click", async () => {
+  const button = document.getElementById("enroll-add-passkey");
+  const note = document.getElementById("enroll-passkey-note");
+  const nameInput = document.getElementById("enroll-passkey-name");
   button.disabled = true;
   note.hidden = true;
   try {
@@ -5407,11 +5550,11 @@ document.getElementById("enrol-add-passkey").addEventListener("click", async () 
     note.textContent = `Passkey "${data.passkey.name}" added. Next time, choose "Sign in with a passkey". You can still set up an authenticator code above, or continue.`;
     nameInput.value = "";
     button.textContent = "Add another passkey";
-    document.getElementById("enrol-skip").textContent = "Continue";
+    document.getElementById("enroll-skip").textContent = "Continue";
   } catch (error) {
     note.hidden = false;
     note.classList.remove("is-ok");
-    note.textContent = error.name === "NotAllowedError" ? "Passkey prompt cancelled; nothing was added." : error.name === "InvalidStateError" ? "This device already holds a passkey for your account." : error.message;
+    note.textContent = error.name === "NotAllowedError" ? "Passkey prompt canceled; nothing was added." : error.name === "InvalidStateError" ? "This device already holds a passkey for your account." : error.message;
   } finally {
     button.disabled = false;
   }
@@ -5468,8 +5611,7 @@ logoutBtn.addEventListener("click", async () => {
 
 // The name in the header is the way to your own account settings.
 currentUserEl.addEventListener("click", () => showPage("settings", "account-panel"));
-currentUserEl.title = "Account settings";
-currentUserEl.style.cursor = "pointer";
+currentUserEl.title = "Your account";
 
 // --- passkeys (WebAuthn) ---------------------------------------------------------
 //
@@ -5538,8 +5680,8 @@ async function signInWithPasskey() {
     }
     await onSignedIn();
   } catch (error) {
-    // The browser throws NotAllowedError when the prompt is cancelled or times out.
-    setAuthMessage(error.name === "NotAllowedError" ? "Passkey prompt cancelled." : error.message);
+    // The browser throws NotAllowedError when the prompt is canceled or times out.
+    setAuthMessage(error.name === "NotAllowedError" ? "Passkey prompt canceled." : error.message);
   } finally {
     btn.disabled = false;
   }
@@ -5565,7 +5707,7 @@ async function addPasskey() {
     const data = await registerPasskey(name);
     setStatus(`Passkey "${data.passkey.name}" added.`);
   } catch (error) {
-    setStatus(error.name === "NotAllowedError" ? "Passkey prompt cancelled." : error.name === "InvalidStateError" ? "This device already holds a passkey for your account." : error.message, true);
+    setStatus(error.name === "NotAllowedError" ? "Passkey prompt canceled." : error.name === "InvalidStateError" ? "This device already holds a passkey for your account." : error.message, true);
   }
 }
 
@@ -5654,7 +5796,7 @@ document.getElementById("acct-editor-tab").addEventListener("change", async (e) 
   }
 });
 
-document.getElementById("acct-enable-mfa").addEventListener("click", () => beginEnrolment({ offerPasskey: false }));
+document.getElementById("acct-enable-mfa").addEventListener("click", () => beginEnrollment({ offerPasskey: false }));
 
 // Turning two-factor off asks for the account password in a masked field of its own,
 // shown under the button (a browser prompt would show the password as it is typed).
@@ -5751,7 +5893,7 @@ async function refreshUsers() {
     resetBtn2.className = "secondary small";
     resetBtn2.textContent = "Reset MFA";
     resetBtn2.addEventListener("click", async () => {
-      if (!confirm(`Reset two-factor for "${dialogText(user.username)}"?\n\nThey will sign in with their password alone until they enrol again.`)) {
+      if (!confirm(`Reset two-factor for "${dialogText(user.username)}"?\n\nThey will sign in with their password alone until they enroll again.`)) {
         return;
       }
       try {
@@ -5824,7 +5966,7 @@ document.getElementById("add-user-btn").addEventListener("click", async () => {
     document.getElementById("new-username").value = "";
     document.getElementById("new-password").value = "";
     await refreshUsers();
-    setStatus(`Added ${username}. They should enrol two-factor at first sign-in.`);
+    setStatus(`Added ${username}. They should enroll two-factor at first sign-in.`);
   } catch (error) {
     setStatus(error.message, true);
   }
@@ -5833,6 +5975,16 @@ document.getElementById("add-user-btn").addEventListener("click", async () => {
 /** Loads everything the signed-in app needs. */
 async function onSignedIn() {
   hideAuthOverlay();
+  if (openedAt !== null) {
+    if (openedAt) {
+      history.replaceState(null, "", openedAt);
+    }
+    openedAt = null;
+    showRoute();
+  } else {
+    // Signed in again, perhaps as someone who may not see the view that was showing.
+    showPage(currentPage);
+  }
   renderAccountPanel();
   // Whether this account's view of secrets is masked (and, for an administrator, the
   // setting itself). Nothing else waits for it.
@@ -5910,4 +6062,4 @@ async function onSignedIn() {
 })();
 
 
-showPage(pageFromHash());
+showRoute();

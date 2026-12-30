@@ -10,7 +10,7 @@
 const DEFAULT_WINDOW_MS = 15 * 60 * 1000;
 const DEFAULT_MAX_FAILURES = 20;
 
-/** The client address as Express resolves it, honouring the app's "trust proxy" setting. */
+/** The client address as Express resolves it, honoring the app's "trust proxy" setting. */
 function clientAddress(req) {
   return req.ip || req.socket?.remoteAddress || "unknown";
 }
@@ -55,7 +55,7 @@ function createRateLimiter({ windowMs = DEFAULT_WINDOW_MS, maxFailures = DEFAULT
     }
   }
 
-  /** Express middleware: 429 while blocked; afterwards counts a 4xx answer as a failure. */
+  /** Express middleware: 429 while blocked; afterward counts a 4xx answer as a failure. */
   function middleware(req, res, next) {
     const key = keyFor(req);
     const wait = retryAfter(key);

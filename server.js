@@ -467,7 +467,7 @@ function sessionIdOf(req) {
 
 /**
  * Which PBX a session is on: the one it chose while that is live (or was lost, so it
- * can be told), else the only one connected - which keeps the old behaviour that a
+ * can be told), else the only one connected - which keeps the old behavior that a
  * second person signing in finds the shared connection waiting.
  */
 function resolveActiveKey(sid) {
@@ -1253,7 +1253,7 @@ function applyBulkEdit(entries, { key, value, attributes, mode }) {
   return { entries: next, matched, previousValues };
 }
 
-// A single save can touch many fields (e.g. loading a template), so itemised logging
+// A single save can touch many fields (e.g. loading a template), so itemized logging
 // is capped and the remainder collapsed into one summary row.
 const MAX_LOGGED_FIELD_CHANGES = 25;
 
@@ -2884,7 +2884,7 @@ app.post("/api/bulk-edit/:jobId/rollback", authGuard.requireWriter, (req, res) =
         rollbackOf: source.id,
         targets,
         scope,
-        // Off unless asked, like the apply's own tick box.
+        // Off unless asked, like the apply's own checkbox.
         resync: req.body?.resync === true,
         resyncCommand: pbx.connection.resyncCommand,
         user: req.user ? req.user.username : ""
@@ -3146,7 +3146,7 @@ app.post("/api/connect", async (req, res) => {
     return tooManyLinks(res);
   }
 
-  // Checked before dialling: with no readable record of host keys there is nothing to
+  // Checked before dialing: with no readable record of host keys there is nothing to
   // hold the PBX's key against, so no connection is attempted at all.
   try {
     hostKeys.assertReadable();
@@ -3193,7 +3193,7 @@ app.post("/api/connect", async (req, res) => {
       return res.status(400).json({ error: `Remote directory does not exist: ${target.remoteDir}` });
     }
 
-    // Another connect may have taken the last place while this one was dialling.
+    // Another connect may have taken the last place while this one was dialing.
     if (!links.has(targetKey) && links.size >= MAX_LINKS) {
       await client.end();
       return tooManyLinks(res);
@@ -3329,7 +3329,7 @@ app.put("/api/version/settings", authGuard.requireAdmin, async (req, res) => {
   }
   setAppSetting("updateCheck", enabled);
   if (!enabled) updates.forget();
-  // Turning it on asks straight away, so the page shows a result rather than "pending".
+  // Turning it on asks right away, so the page shows a result rather than "pending".
   if (enabled) await updates.check();
   res.json(versionInfo());
 });
@@ -4084,7 +4084,7 @@ app.delete("/api/connection", authGuard.requireWriter, async (req, res) => {
   const link = pbx.link;
   const sid = sessionIdOf(req);
 
-  // This session asked, so it is simply on no PBX afterwards (and is not moved onto
+  // This session asked, so it is simply on no PBX afterward (and is not moved onto
   // another one by itself). Anyone else on the link is told who closed it.
   sessionPbx.set(sid, "");
   if (key) {
